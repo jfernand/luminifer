@@ -6,12 +6,19 @@
 //! image by the largest whole factor that fits, so modules stay crisp, and
 //! centres it on white, which doubles as quiet zone.
 //!
+//! [`view`] is the other direction: a window that shows frames it is sent,
+//! used by `optic-camera` as its preview.
+//!
 //! Keys: `Space` pauses, `F` or `F11` toggles fullscreen, `Esc` or `Q` quits.
 //!
 //! Pacing: frames advance on a timer, not on the display's vertical sync, so
 //! a frame can be on screen for one refresh more or less than its share.
 //! Upstream's advice holds: keep each frame up for at least two refreshes
 //! (30 fps or less on a 60 Hz display) or cameras catch the transitions.
+
+pub mod viewer;
+
+pub use viewer::{ViewEnd, ViewFrame, view};
 
 use std::num::NonZeroU32;
 use std::rc::Rc;

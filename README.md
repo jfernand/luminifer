@@ -16,12 +16,16 @@ Adapters, for either codec:
 | [`optic`](crates/optic) | `optic send` / `optic recv` | frames ↔ QR symbols ↔ greyscale images; a `Scanner` that routes Decimen and lucifer frames by magic |
 | [`optic-window`](crates/optic-window) | `optic-show FILE` | live window (winit + softbuffer), paced by a timer; Space pause, F fullscreen, Esc quit |
 | [`optic-movie`](crates/optic-movie) | `optic-movie encode` / `decode` | APNG natively; MP4/MOV/MKV (H.264) and WebM (VP9) through `ffmpeg` |
+| [`optic-camera`](crates/optic-camera) | `optic-cam` | receive through a V4L2 camera (Linux), with a live preview outlining the codes it sees |
 
 ```sh
 cargo run --release -p optic-window --bin optic-show -- --codec lucifer --codes 4 FILE
 cargo run --release -p optic-movie -- encode --codec lucifer FILE out.mp4
 cargo run --release -p optic-movie -- decode out.mp4
+cargo run --release -p optic-camera --bin optic-cam -- --out ~/Downloads
 ```
+
+For a 720p webcam, send with `--frame-bytes 500` to `1000` so each module covers at least 3–4 camera pixels.
 
 The technical report, ISSS-TR-0507, is in [`docs/`](docs): `typst compile docs/decimen.typ`.
 Its outputs are recorded by `docs/record.sh`, and its listings and quotes are checked by

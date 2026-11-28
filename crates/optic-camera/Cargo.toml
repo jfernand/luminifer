@@ -1,0 +1,20 @@
+[package]
+name = "optic-camera"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Camera adapter for optic: receive a decimen or lucifer stream through a V4L2 camera"
+keywords = ["qr", "camera", "v4l2", "decimen", "lucifer"]
+categories = ["multimedia::video", "hardware-support"]
+
+[dependencies]
+decimen.workspace = true
+optic.workspace = true
+optic-window.workspace = true
+image = { workspace = true, features = ["jpeg"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+v4l.workspace = true
+
+[dev-dependencies]
+lucifer.workspace = true

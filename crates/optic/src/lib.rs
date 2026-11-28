@@ -40,5 +40,5 @@ pub mod source;
 pub use link::{AnyEvent, Codec, FrameSource, LinkError, Scanner, Transmitter, codec_of};
 pub use qr::{Mask, QrConfig, Symbol, version_for};
 pub use qrcode::{EcLevel, Version, canvas::MaskPattern};
-pub use raster::{GrayImage, Layout, render, scan, scan_image};
+pub use raster::{Detection, GrayImage, Layout, detect, render, scan, scan_image};
 pub use source::{AnySender, CodecChoice};
