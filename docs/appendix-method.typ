@@ -2,11 +2,11 @@
 
 = How this report was produced <app-method>
 
-The report describes the working tree of 2026-11-28, which has not been committed. Its typesetting, its listing tools and its method are those of the green-tea report (ISSS-TR-0506), adapted to read files from disk while no commit exists. Three scripts in `docs/` keep it honest, and each can be run again.
+The report describes one commit, #raw(pinned), the first of the workspace. It was drafted against the working tree before that commit existed, and every listing was then checked against the commit itself. Its typesetting, its listing tools and its method are those of the green-tea report (ISSS-TR-0506). Three scripts in `docs/` keep it honest, and each can be run again.
 
 #dtable(columns: (auto, 1fr), ("Script", "What it does"),
   [`record.sh`], [Runs the commands whose outputs the report quotes, into `output/<section>/`. With `UPSTREAM` and `TSX` set, it also runs upstream's TypeScript receiver on a stream sent by `decimen`],
-  [`tools/check-snippets.py`], [Compares every listing with the working tree (or a commit, once `PIN` names one), line by line, ignoring whitespace],
+  [`tools/check-snippets.py`], [Compares every listing with the pinned commit, line by line, ignoring whitespace],
   [`tools/check-quotes.py`], [Finds every line of every quoted output in that section's recordings],
 )
 

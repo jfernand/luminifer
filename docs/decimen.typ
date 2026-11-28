@@ -26,11 +26,11 @@
     and measure the two codes against each other under frame loss. At 1 MB and 32 MB,
     RaptorQ completed with 1.000–1.011 times the minimum number of frames, where the LT
     carousel needed 1.17–1.64 times on average, and up to 6.3 times under loss in step
-    with its cycle. Every listing is from the working tree as of the
-    date above, and every quoted output is from a recorded run.
+    with its cycle. Every listing is from commit #raw(pinned), and every quoted output is from a
+    recorded run.
   ],
   meta: (
-    ("Status", [Describes the uncommitted working tree of 2026-11-28]),
+    ("Status", [Describes commit #raw(pinned)]),
     ("Targets", [Any Rust target with `alloc`; tested on x86_64 Linux, built for `thumbv7em-none-eabihf` and `wasm32-unknown-unknown`]),
     ("Upstream", [#link("https://github.com/bashalarmistalt/decimen-optical-transfer")]),
   ),

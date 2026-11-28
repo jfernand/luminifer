@@ -6,7 +6,7 @@ It becomes a #srcfile call with those lines, dedented, and `// …` between rang
 Usage: python3 -I docs/tools/expand.py docs/crates/fit.typ ..."""
 import re, subprocess, sys
 import os
-PIN = "worktree"  # a commit hash, or "worktree" to read the files on disk
+PIN = "570f366"  # a commit hash, or "worktree" to read the files on disk
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 def show(path):
     if PIN == "worktree":

@@ -2,9 +2,9 @@
 // What the decimen report needs beyond isss-template.typ. Copied from green-tea/docs/lib.typ.
 #import "isss-template.typ": *
 
-// Every listing is from this commit, or from the working tree while `pinned` is "worktree".
+// Every listing is from this commit (or from the working tree while `pinned` is "worktree").
 // check-snippets.py compares them with it. The workspace has no remote yet, so no links.
-#let pinned = "worktree"
+#let pinned = "570f366"
 #let repo-url = none
 #let repo(path) = raw(path)
 

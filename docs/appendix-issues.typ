@@ -8,10 +8,6 @@ None of these is a known bug. They are decisions still open, and limits a user o
 
 Upstream is AGPL-3.0-or-later as of its v0.4.0. Earlier releases, up to v0.3.0, were MIT. `decimen` follows upstream's `protocol.ts` and `fountain.ts` closely, function by function, and is very likely a derivative work of the AGPL code. `lucifer` depends on `decimen`. Neither `Cargo.toml` declares a license. This has to be settled before either crate is published, or combined with code under another license.
 
-== Nothing is committed
-
-The report describes the working tree. `pinned` in `lib.typ`, and `PIN` in the two listing tools, read `worktree`. Once the work is committed, setting them to the commit makes every listing checkable against it, as in green-tea.
-
 == Behaviour that differs from upstream on purpose
 
 - *Bounded allocation.* `decimen`'s `Decoder::new` refuses a `k` that disagrees with `ceil(totalLen / blockLen)`, and the receiver refuses a `totalLen` over `max_container_bytes`. Upstream accepts both, and allocates as frames arrive. No well-formed upstream stream is refused: upstream's sender always sets `k` that way.
