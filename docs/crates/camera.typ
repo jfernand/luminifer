@@ -2,7 +2,7 @@
 
 = optic-camera <optic-camera>
 
-`optic-camera` receives a stream through a camera. It is the last adapter, and the only one that has to cope with the world: a lens, a sensor with its own ideas about exposure, a screen that changes while the camera reads it, and light that comes and goes. Its tool, `optic-cam`, shows what the camera sees with every code outlined, a map of the file filling in, and the numbers it runs on. Its instruments, a meter, a log and a frame snitch, are how the findings of @field were made.
+The `optic-camera` crate receives a stream through a camera. It contains the last adapter, and the only one that has to cope with the world: a lens, a sensor with its own ideas about exposure, a screen that changes while the camera reads it, and light that comes and goes. Its tool, `optic-cam`, shows what the camera sees with every code outlined, a map of the file filling in, and the numbers it runs on. Its instruments, a meter, a log and a frame snitch, are how the findings of @field were made.
 
 #spec(
   ("Source", [#repo("crates/optic-camera/"), 10 files, 2,446 lines with their tests: the library (`pipeline`, `v4l2`, `convert`, `meter`, `overlay`, `text`, `snitch`) and the `optic-cam` tool]),
@@ -178,14 +178,14 @@ test breaking_stops_the_pipeline ... ok
 ```]
 
 #takeaways(
-  [`optic-camera` is a capture thread keeping only the newest frame, parallel scanners, and one receiver; a `Capture` trait lets tests use a simulated camera.],
+  [The `optic-camera` crate runs a capture thread keeping only the newest frame, parallel scanners, and one receiver; a `Capture` trait lets tests use a simulated camera.],
   [Every code is metered (dark and light levels by Otsu split, clipped and crushed fractions), and the log and the frame snitch record what the camera saw, which is how the field results were found.],
   [The preview shows codes, a block map, a fixed-layout stats strip and, at the end, a card; `test-cam` sets a camera up and hands its settings to `optic-cam`.],
 )
 
 = test-cam <test-cam>
 
-`test-cam` shows a camera live, with every control the camera reports as a widget. It is for setting a camera up before `optic-cam` uses it: aiming and focusing, exposure, and the mains frequency, then copying the flags that reproduce the settings.
+The `test-cam` crate contains a live camera viewer, with every control the camera reports as a widget. The viewer is for setting a camera up before `optic-cam` uses it: aiming and focusing, exposure, and the mains frequency, then copying the flags that reproduce the settings.
 
 #spec(
   ("Source", [#repo("crates/test-cam/"), 3 files, 989 lines]),

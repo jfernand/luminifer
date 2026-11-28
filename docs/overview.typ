@@ -2,9 +2,9 @@
 
 = Overview <overview>
 
-A screen and a camera make a one-way channel. The sender cannot learn which frames arrived, and the receiver will miss some: motion blur, a capture that straddles a refresh, autofocus hunting. Decimen Optical Transfer @bashalarmistalt2026decimen solves this with a fountain code @byers1998digital @mackay2005fountain. The sender never stops emitting new frames, each one useful, and the receiver rebuilds the file from whichever frames it happens to catch. No pairing, no network and no acknowledgement are involved.
+A screen and a camera make a one-way channel. The sender cannot learn which frames arrived, and the receiver will miss some: motion blur, a capture that straddles a refresh, autofocus hunting. Decimen Optical Transfer (DOT) @bashalarmistalt2026decimen solves this with a fountain code @byers1998digital @mackay2005fountain. The sender never stops emitting new frames, each one useful, and the receiver rebuilds the file from whichever frames it happens to catch. No pairing, no network and no acknowledgement are involved.
 
-Upstream is a TypeScript web application. Its protocol lives in two files, `shared/protocol.ts` and `shared/fountain.ts`, and its contract is written down in two documents, `protocol.md` and `golden-vectors.md`, which say that "a non-TypeScript client is correct when it agrees with everything on this page". This workspace is such a client, and then a variation on it.
+DOT is a TypeScript web application. Its protocol lives in two files, `shared/protocol.ts` and `shared/fountain.ts`, and its contract is written down in two documents, `protocol.md` and `golden-vectors.md`, which say that "a non-TypeScript client is correct when it agrees with everything on this page". This workspace is such a client, and then a variation on it.
 
 == The workspace
 
@@ -49,12 +49,12 @@ A file goes through the same four steps in both crates.
 + *Frame.* A header that describes the whole stream is put in front of every coded block, so that any single frame tells a receiver everything it needs to start.
 + *Receive.* The receiver classifies each frame, feeds it to the decoder of its stream, and, when the decoder completes, checks FNV-1a over the container and SHA-256 over the file before handing the file out.
 
-The QR layer, in `optic`, follows upstream: byte mode at error-correction level L @iso18004, one version for the whole stream, and the default frame size, 2,953 bytes, is exactly the capacity of a version-40 symbol.
+The QR layer, in `optic`, follows DOT: byte mode at error-correction level L @iso18004, one version for the whole stream, and the default frame size, 2,953 bytes, is exactly the capacity of a version-40 symbol.
 
 == Related work
 
-Fountain codes for one-way bulk delivery go back to Byers, Luby, Mitzenmacher and Rege @byers1998digital, and MacKay gives a short introduction @mackay2005fountain and a textbook chapter @mackay2003information. LT codes @luby2002lt were the first practical rateless codes, and Raptor codes @shokrollahi2006raptor @shokrollahi2011raptor put a precode in front of them; RaptorQ @rfc6330 is the second standardised Raptor code, after R10 @rfc5053. Upstream lists two projects that sent files over animated codes before it: txqr @danyliuk2019txqr, an animated QR transfer with fountain codes in Go, whose author's write-ups @danyliuk2018animated @danyliuk2018fountain explain why a fountain beats a looped sequence, and libcimbar @sz32026libcimbar, which replaces QR with a denser colour code of its own. Upstream's own protocol overview @bashalarmistalt2026protocol and golden vectors @bashalarmistalt2026golden are the specification `decimen` follows.
+Fountain codes for one-way bulk delivery go back to Byers, Luby, Mitzenmacher and Rege @byers1998digital, and MacKay gives a short introduction @mackay2005fountain and a textbook chapter @mackay2003information. LT codes @luby2002lt were the first practical rateless codes, and Raptor codes @shokrollahi2006raptor @shokrollahi2011raptor put a precode in front of them; RaptorQ @rfc6330 is the second standardised Raptor code, after R10 @rfc5053. DOT lists two projects that sent files over animated codes before it: txqr @danyliuk2019txqr, an animated QR transfer with fountain codes in Go, whose author's write-ups @danyliuk2018animated @danyliuk2018fountain explain why a fountain beats a looped sequence, and libcimbar @sz32026libcimbar, which replaces QR with a denser colour code of its own. DOT's own protocol overview @bashalarmistalt2026protocol and golden vectors @bashalarmistalt2026golden are the specification `decimen` follows.
 
 == Licenses
 
-Upstream is AGPL-3.0-or-later since its v0.4.0. `decimen` follows `protocol.ts` and `fountain.ts` closely, and is a derivative work, so it is AGPL-3.0-or-later too. Every other crate is MIT OR Apache-2.0. Those crates depend on `decimen`, though, so a program built from them includes AGPL code; @app-issues says what that means.
+`decimen` follows the `protocol.ts` and `fountain.ts` of Decimen Optical Transfer, which is AGPL-3.0-or-later, so it is licensed AGPL-3.0-or-later too. Every other crate is MIT OR Apache-2.0. Those crates depend on `decimen`, though, so a program built from them includes AGPL code; @app-issues says what that means.

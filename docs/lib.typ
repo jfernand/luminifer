@@ -119,13 +119,16 @@
   #if caption != none { v(3pt); label-sm[#caption] }
 ]
 
-// A part of the report: a band across the page, and an entry in the contents.
-#let part(title, blurb) = {
+// A part of the report, used as `#show: part.with("I", "Title", [Blurb])`: a band across
+// the page and an entry in the contents. Chapter numbering restarts in every part, as
+// "I.1", "I.1.2" and so on, so a cross-reference names the part too.
+#let part(numeral, title, blurb, body) = {
   pagebreak(weak: true)
-  place(hide(heading(level: 1, numbering: none, outlined: true, title)))
+  place(hide(heading(level: 1, numbering: none, outlined: true, [Part #numeral: #title])))
+  counter(heading).update(0)
   v(50mm)
   block(width: 100%, fill: pv(c-black, none), inset: pv(18pt, (y: 18pt)))[
-    #label(fill: pv(brand-primary, amber-txt), size: 7pt)[Part]
+    #label(fill: pv(brand-primary, amber-txt), size: 7pt)[Part #numeral]
     #v(8pt)
     #display(size: 34pt, fill: pv(c-paper, c-ink))[#title]
     #v(6pt)
@@ -134,6 +137,8 @@
     #text(size: 9.4pt, fill: pv(c-steel-300, c-steel-600), blurb)
   ]
   pagebreak()
+  set heading(numbering: (..n) => numeral + "." + n.pos().map(str).join("."))
+  body
 }
 
 // A page turned sideways, for output wider than the text. A print PDF can't mix page sizes,

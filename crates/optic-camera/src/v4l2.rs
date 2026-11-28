@@ -62,7 +62,7 @@ impl Default for CameraConfig {
 
 /// An open V4L2 camera, streaming through memory-mapped buffers.
 pub struct V4l2Camera {
-    // Field order matters: the stream must stop before the device closes.
+    // Declared in drop order: the stream must stop before the device closes.
     stream: Stream<'static>,
     device: Device,
     /// Controls changed through [`V4l2Camera::set_control`], with their

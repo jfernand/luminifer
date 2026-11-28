@@ -35,7 +35,7 @@
   meta: (
     ("Status", [Describes commit #raw(pinned)]),
     ("Targets", [Any Rust target with `alloc`; tested on x86_64 Linux, built for `thumbv7em-none-eabihf` and `wasm32-unknown-unknown`]),
-    ("Upstream", [#link("https://github.com/bashalarmistalt/decimen-optical-transfer")]),
+    ("DOT", [#link("https://github.com/bashalarmistalt/decimen-optical-transfer")]),
   ),
 )
 
@@ -49,19 +49,19 @@
 
 #include "overview.typ"
 
-#part("The Decimen format", [A faithful reimplementation of wire v3: frames, the LT carousel, the file container, and the machines that drive them.])
+#show: part.with("I", "The Decimen format", [A faithful reimplementation of wire v3: frames, the LT carousel, the file container, and the machines that drive them.])
 #include "crates/decimen.typ"
 
-#part("RaptorQ", [The same transfer with a near-MDS code: a new header for RFC 6330's parameters, and the same container and verification above it.])
+#show: part.with("II", "RaptorQ", [The same transfer with a near-MDS code: a new header for RFC 6330's parameters, and the same container and verification above it.])
 #include "crates/lucifer.typ"
 
-#part("Adapters", [QR codes on a screen, in a movie, and in images, for either codec, and a scanner that reads both.])
+#show: part.with("III", "Adapters", [QR codes on a screen, in a movie, and in images, for either codec, and a scanner that reads both.])
 #include "crates/adapters.typ"
 
-#part("Cameras", [Receiving through a camera, the instruments that show why codes fail, and a viewer to set cameras up with.])
+#show: part.with("IV", "Cameras", [Receiving through a camera, the instruments that show why codes fail, and a viewer to set cameras up with.])
 #include "crates/camera.typ"
 
-#part("Measurements", [How many frames each code needs when frames are lost, and what happened with a real phone and real cameras.])
+#show: part.with("V", "Measurements", [How many frames each code needs when frames are lost, and what happened with a real phone and real cameras.])
 #include "crates/measurements.typ"
 #include "crates/field.typ"
 

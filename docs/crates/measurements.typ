@@ -7,7 +7,7 @@ The `compare` example in `crates/lucifer/examples/` sends the same container thr
 - *fed*, the frames the receiver actually saw, divided by the source block count (`k` for Decimen, `Kt` for lucifer). It measures the code's overhead. 1.000 is the floor for any code.
 - *emitted*, the frames the sender had to show, received or not, divided by the same count. It measures wall-clock time at a fixed frame rate. The floor for any code is `1 / (1 - p)`: 1.053 at 5% loss, 1.111 at 10%, 1.250 at 20%, 1.429 at 30% and 2.000 at 50%.
 
-The payload is incompressible noise, so both containers hold the same bytes, at upstream's default frame size of 2,953 bytes. Each trial uses a different loss pattern and, for Decimen, a different session id. Both codes see the same loss pattern in a trial. The milliseconds are wall-clock for one whole simulated transfer on one core, packing excluded, and are examples of one run.
+The payload is incompressible noise, so both containers hold the same bytes, at DOT's default frame size of 2,953 bytes. Each trial uses a different loss pattern and, for Decimen, a different session id. Both codes see the same loss pattern in a trial. The milliseconds are wall-clock for one whole simulated transfer on one core, packing excluded, and are examples of one run.
 
 == 1 MiB, ten trials
 

@@ -23,7 +23,7 @@ with $gamma approx 0.577$, the coupon collector's problem again. An ideal code w
   [50%], [10.60], [2.00], [5.3×],
 )
 
-The loop's cost grows with $k$ too, as $ln k$, and loss in step with the loop can starve a block for ever, as @measurements found even for the LT carousel. A code fixes both by making every frame useful whichever frames are lost.
+The loop's cost grows with $k$ too, as $ln k$, and loss in step with the loop can keep a block from ever arriving, as @measurements found even for the LT carousel. A code fixes both by making every frame useful whichever frames are lost.
 
 == Erasure codes
 
@@ -33,9 +33,9 @@ An $(n, k)$ erasure code turns $k$ source symbols into $n$ encoded ones, and rec
 
 A *fountain code* has no rate @byers1998digital @mackay2005fountain. The sender produces as many encoded symbols as anyone wants, each from the same $k$ source symbols, and a receiver that collects any $k (1 + epsilon)$ of them recovers the source, for a small overhead $epsilon$. The receiver doesn't care which symbols it got, so neither the sender nor the receiver needs to know the loss rate, and there is nothing to send back. This is exactly the screen-and-camera case: the sender just keeps going.
 
-== LT codes
+== LT codes <app-lt>
 
-LT codes @luby2002lt were the first practical fountain codes. Each encoded symbol is the XOR of $d$ source symbols, chosen at random, with the *degree* $d$ drawn from a degree distribution. The sender and the receiver derive the same choice from the symbol's number, so it never has to be sent.
+LT codes @luby2002lt, for _Luby transform_ after their inventor, Michael Luby, were the first practical fountain codes. Each encoded symbol is the XOR of $d$ source symbols, chosen at random, with the *degree* $d$ drawn from a degree distribution. The sender and the receiver derive the same choice from the symbol's number, so it never has to be sent.
 
 The receiver decodes by *peeling*. A symbol of degree 1 is a source symbol; XORing it out of every other symbol that contains it lowers their degrees, and makes new symbols of degree 1, which are peeled in turn. Everything depends on the degree distribution. The *ideal soliton* distribution,
 
@@ -45,11 +45,11 @@ releases, on average, exactly one new degree-1 symbol per symbol peeled, and fai
 
 $ tau(d) = cases(R \/ (d k) & "if" d < k \/ R, R ln(R \/ delta) \/ k & "if" d = k \/ R, 0 & "if" d > k \/ R) quad "with" quad R = c ln(k \/ delta) sqrt(k) $
 
-With it, $k + O(sqrt(k) ln^2(k \/ delta))$ symbols suffice with probability at least $1 - delta$, at a cost of $O(ln(k \/ delta))$ XORs per symbol. Upstream Decimen's first wire format used the robust soliton with $c = 0.1$ and $delta = 0.5$. Sender and receiver had to compute the distribution bit for bit alike, which is why upstream wrote its own logarithm: JavaScript engines may round `Math.log` differently, and one ulp moved a boundary of the distribution and desynchronised the two ends (@crate-decimen).
+With it, $k + O(sqrt(k) ln^2(k \/ delta))$ symbols suffice with probability at least $1 - delta$, at a cost of $O(ln(k \/ delta))$ XORs per symbol. DOT's first wire format used the robust soliton with $c = 0.1$ and $delta = 0.5$. Sender and receiver had to compute the distribution bit for bit alike, which is why DOT wrote its own logarithm: JavaScript engines may round `Math.log` differently, and one ulp moved a boundary of the distribution and desynchronised the two ends (@crate-decimen).
 
-== Systematic codes, and Decimen's carousel
+== Systematic codes, and Decimen's carousel <app-carousel>
 
-A *systematic* code sends the source symbols themselves among the encoded ones, so a receiver that loses nothing decodes for free. Decimen's carousel, since its wire v2, is a systematic LT code arranged in cycles of $2k$ frames: the $k$ source blocks in order, then $k$ repair frames, each the XOR of 4 to 24 blocks, uniformly. Uniform mid-range degrees replaced the soliton because, after a sweep, the receiver already holds most blocks; a repair frame's useful degree is the number of its blocks still missing, and low-degree soliton frames mostly repeated blocks it had. A clean sweep costs exactly $k$ frames. Under loss the repairs must be peeled, and @measurements found the carousel needing 1.17 to 1.64 times $k$ frames on average, and up to 6.3 times under loss in step with the cycle.
+A *systematic* code sends the source symbols themselves among the encoded ones, so a receiver that loses nothing decodes for free. A *carousel* is a sender that sends the same sequence of frames over and over, in a loop, so a receiver can join at any point and wait for what it missed to come round again. Decimen's carousel, since its wire v2, is a systematic LT code arranged in cycles of $2k$ frames: the $k$ source blocks in order, then $k$ repair frames, each the XOR of 4 to 24 blocks, uniformly. Uniform mid-range degrees replaced the soliton because, after a sweep, the receiver already holds most blocks; a repair frame's useful degree is the number of its blocks still missing, and low-degree soliton frames mostly repeated blocks it had. A clean sweep costs exactly $k$ frames. Under loss the repairs must be peeled, and @measurements found the carousel needing 1.17 to 1.64 times $k$ frames on average, and up to 6.3 times under loss in step with the cycle.
 
 == Raptor codes and RaptorQ
 
@@ -62,7 +62,7 @@ RaptorQ @rfc6330 is the second standardised Raptor code, after R10 @rfc5053. Its
 #dtable(columns: (1fr, 1.5fr, 1.1fr, 1.3fr, 1.2fr), ("Code", "Symbols needed", "Rate", "Decoding", "In this workspace"),
   [Repeating loop], [every one of $k$], [fixed], [none], [nowhere: the baseline above],
   [Reed–Solomon], [any $k$ (MDS)], [fixed, $n <= 255$ over GF(256)], [$O(k^2)$ field operations], [inside each QR code, against errors],
-  [LT, robust soliton], [$k + O(sqrt(k) ln^2(k \/ delta))$], [none], [peeling, $O(k ln(k \/ delta))$ XORs], [upstream's wire v1, no longer sent],
+  [LT, robust soliton], [$k + O(sqrt(k) ln^2(k \/ delta))$], [none], [peeling, $O(k ln(k \/ delta))$ XORs], [DOT's wire v1, no longer sent],
   [LT carousel], [$k$ on a clean sweep, more under loss], [none], [peeling, degrees 4–24], [`decimen`],
   [RaptorQ], [$K'$, rarely $K' + 1$ or $+ 2$], [none], [inactivation, about linear], [`lucifer`, through `raptorq`],
 )

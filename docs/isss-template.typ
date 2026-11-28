@@ -314,8 +314,14 @@
           // produces once the counter reaches 10.
           #text(font: font-mono, weight: 600, size: 9pt, fill: c-black)[
             #context {
-              let n = counter(heading).get().first()
-              if n < 10 { "0" + str(n) } else { str(n) }
+              // A numbering function (set by a part, e.g. "I.1") prints itself;
+              // the default numbering prints zero-padded, "01".
+              if type(it.numbering) == function {
+                counter(heading).display(it.numbering)
+              } else {
+                let n = counter(heading).get().first()
+                if n < 10 { "0" + str(n) } else { str(n) }
+              }
             }
           ]
         ],
@@ -328,7 +334,7 @@
       columns: (auto, 1fr),
       column-gutter: 8pt,
       align: (left + horizon, left + horizon),
-      label(fill: amber-txt, size: 7.4pt)[#counter(heading).display("1.1")],
+      label(fill: amber-txt, size: 7.4pt)[#context counter(heading).display(it.numbering)],
       text(font: font-display, stretch: 75%, weight: 700, size: 14.5pt)[
         #upper(it.body)
       ],

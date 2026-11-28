@@ -136,7 +136,7 @@ pub struct Frame<'a> {
 
 /// Why a frame was not accepted.
 ///
-/// The distinction that matters to a user interface is [`Rejection::speaks`]:
+/// For a user interface, the distinction to draw is [`Rejection::speaks`]:
 /// a receiver decodes every QR code in view, so `Foreign` and `Malformed` must
 /// stay silent, while the others say something true and actionable.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

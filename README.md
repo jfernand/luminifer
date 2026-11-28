@@ -4,7 +4,7 @@ Sans-io Rust codecs for moving a file over a screen-to-camera link as animated Q
 
 | crate | erasure code | wire format |
 |---|---|---|
-| [`decimen`](crates/decimen) | systematic LT carousel | [Decimen Optical Transfer](https://github.com/bashalarmistalt/decimen-optical-transfer) wire v3, byte-compatible with upstream |
+| [`decimen`](crates/decimen) | systematic LT carousel | [Decimen Optical Transfer](https://github.com/bashalarmistalt/decimen-optical-transfer) wire v3, byte-compatible with Decimen Optical Transfer (DOT) |
 | [`lucifer`](crates/lucifer) | RaptorQ (RFC 6330) | own v1 header (`0xD1 0x4C`), same container and verification |
 
 Both codecs are `#![no_std]` + `alloc` and `#![forbid(unsafe_code)]`: no camera, screen, clock or RNG inside.

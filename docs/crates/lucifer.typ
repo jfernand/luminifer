@@ -2,7 +2,7 @@
 
 = lucifer <crate-lucifer>
 
-`lucifer`, the light-bringer, is the same transfer as `decimen` with a different erasure code. It keeps the `DCF2` container, FNV-1a over the container, SHA-256 over the file, the no-handshake frames, the flag and versioning rules, and the sans-io `Sender` and `Receiver`. It replaces the LT carousel with RaptorQ @rfc6330, the systematic fountain code of RFC 6330, through the `raptorq` crate @berner2026raptorq. RaptorQ descends from Raptor codes @shokrollahi2006raptor, which add a high-rate precode to an LT code @luby2002lt so that a block can be recovered from almost exactly as many symbols as it has.
+The `lucifer` crate contains the same transfer as the `decimen` crate, with a different erasure code. It keeps the `DCF2` container, FNV-1a over the container, SHA-256 over the file, the no-handshake frames, the flag and versioning rules, and the sans-io `Sender` and `Receiver`. It replaces the LT carousel with RaptorQ @rfc6330, the systematic fountain code of RFC 6330, through the `raptorq` crate @berner2026raptorq. RaptorQ descends from Raptor codes @shokrollahi2006raptor, which add a high-rate precode to an LT code @luby2002lt so that a block can be recovered from almost exactly as many symbols as it has.
 
 #spec(
   ("Source", [#repo("crates/lucifer/src/"), 5 files, 1,285 lines with their unit tests]),
@@ -143,7 +143,7 @@ pub fn add(&mut self, sbn: u8, esi: u32, symbol: &[u8]) -> Added {
 
 == Sender and receiver
 
-`Sender` and `Receiver` mirror `decimen`'s, method for method, with two changes. `Sender::sweep_length` replaces `cycle_length`, since the stream doesn't cycle: an exported animation should be about `Kt / (1 - p)` frames for an expected loss `p`, and needs no special length. `Progress` reports `symbols_needed` (`Kt`) and `blocks_done` in place of `k` and solved blocks. `useful_frames` over `symbols_needed` is an honest progress bar here, since completion arrives within a few symbols of `Kt`.
+`Sender` and `Receiver` mirror `decimen`'s, method for method, with two changes. `Sender::sweep_length` replaces `cycle_length`, since the stream doesn't cycle: an exported animation should be about `Kt / (1 - p)` frames for an expected loss `p`, and needs no special length. `Progress` reports `symbols_needed` (`Kt`) and `blocks_done` in place of `k` and solved blocks. `useful_frames` over `symbols_needed` makes a progress bar that tracks the transfer, since completion arrives within a few symbols of `Kt`.
 
 #output(title: "cargo test -p lucifer (excerpt)")[```
 test codec::tests::clean_sweep_needs_exactly_kt ... ok
@@ -154,7 +154,7 @@ test upstream_style_transfer_over_loss ... ok
 test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 ```]
 
-`upstream_style_transfer_over_loss` runs upstream's conformance scenario, 300 KB of noise in 2,953-byte frames with the same deterministic 15% loss, on the lucifer wire, and asserts that the receiver completes within `Kt + 2` frames. Decimen's version of the test allows 1.3 times `k`.
+`upstream_style_transfer_over_loss` runs DOT's conformance scenario, 300 KB of noise in 2,953-byte frames with the same deterministic 15% loss, on the lucifer wire, and asserts that the receiver completes within `Kt + 2` frames. Decimen's version of the test allows 1.3 times `k`.
 
 #output(title: "cargo build -p lucifer --no-default-features --target thumbv7em-none-eabihf")[```
 $ cargo build --release -p lucifer --no-default-features --target thumbv7em-none-eabihf

@@ -2,7 +2,7 @@
 
 = Adapters <adapters>
 
-The codecs stop at frame bytes. Three crates take them the rest of the way to light and back. `optic` turns frames into QR symbols and greyscale images, and finds and decodes QR codes in images, for either codec. `optic-window` shows a stream live in a window. `optic-movie` writes a stream as a movie file, and plays movie files back into a receiver. Each comes with a command-line tool.
+The codecs stop at frame bytes. Three crates take them the rest of the way to light and back. The `optic` crate turns frames into QR symbols and greyscale images, and finds and decodes QR codes in images, for either codec. The `optic-window` crate shows a stream live in a window. The `optic-movie` crate writes a stream as a movie file, and plays movie files back into a receiver. Each crate comes with a command-line tool.
 
 #spec(
   ("Source", [#repo("crates/optic/"), 1,220 lines · #repo("crates/optic-movie/"), 494 lines · #repo("crates/optic-window/"), 373 lines, with their tests]),
@@ -13,9 +13,9 @@ The codecs stop at frame bytes. Three crates take them the rest of the way to li
 
 == QR symbols
 
-`optic::qr` encodes one frame as one QR symbol, the way upstream does: error correction level L, a version fixed for the whole stream, and a pinned mask. Level L suits this channel because the fountain code already handles loss: a frame is either decoded whole or dropped. The version is the smallest whose byte-mode capacity holds the frame, so the default 2,953-byte frame takes version 40 exactly, and `version_for` is tested on that boundary.
+`optic::qr` encodes one frame as one QR symbol, the way DOT does: error correction level L, a version fixed for the whole stream, and a pinned mask. Level L suits this channel because the fountain code already handles loss: a frame is either decoded whole or dropped. The version is the smallest whose byte-mode capacity holds the frame, so the default 2,953-byte frame takes version 40 exactly, and `version_for` is tested on that boundary.
 
-Two choices matter for correctness. Byte mode is forced, since a general-purpose encoder may switch to Kanji mode for a pair of binary bytes that happens to be valid Shift JIS, and a decoder would hand it back transcoded. And the mask can be pinned, which upstream does for about four times faster generation, since any declared mask is valid to a decoder:
+Two choices keep the symbols correct. Byte mode is forced, since a general-purpose encoder may switch to Kanji mode for a pair of binary bytes that happens to be valid Shift JIS, and a decoder would hand it back transcoded. And the mask can be pinned, which DOT does for about four times faster generation, since any declared mask is valid to a decoder:
 
 #srcfile("crates/optic/src/qr.rs", lines: ((69, 82),), notes: ((73, [The pinned path builds the symbol from `qrcode`'s public pieces, codewords, canvas and mask, skipping the eight-way mask evaluation. `Mask::Best` keeps it for the fussiest scanners.]),))[```rust
 pub fn encode(data: &[u8], version: Version, config: &QrConfig) -> Result<Self, QrError> {
@@ -34,7 +34,7 @@ pub fn encode(data: &[u8], version: Version, config: &QrConfig) -> Result<Self, 
     };
 ```]
 
-`raster::render` draws symbols in a grid with a quiet zone around each, which is upstream's multi-code mode: every cell is an ordinary frame, so a receiver needs no notion of layout. `Transmitter` puts these together. Image number `tick` carries frames `tick·n` to `tick·n + n − 1` for `n` codes per image, and, like the senders it wraps, it holds no cursor.
+`raster::render` draws symbols in a grid with a quiet zone around each, which is DOT's multi-code mode: every cell is an ordinary frame, so a receiver needs no notion of layout. `Transmitter` puts these together. Image number `tick` carries frames `tick·n` to `tick·n + n − 1` for `n` codes per image, and, like the senders it wraps, it holds no cursor.
 
 == Finding codes
 
@@ -123,7 +123,7 @@ if !self.paused && now >= self.next_at {
         self.next_at = now + self.period;
 ```]
 
-The timer is not tied to the display's vertical sync. A frame can therefore stay up one refresh more or less than its share. Upstream's advice stands: at least two refreshes per frame, which means 30 frames a second or fewer on a 60 Hz display. `optic-show` defaults to 15. `Space` pauses, `F` toggles fullscreen, and `Esc` quits.
+The timer is not tied to the display's vertical sync. A frame can therefore stay up one refresh more or less than its share. DOT's advice stands: at least two refreshes per frame, which means 30 frames a second or fewer on a 60 Hz display. `optic-show` defaults to 15. `Space` pauses, `F` toggles fullscreen, and `Esc` quits.
 
 #output(title: "optic-show --codec lucifer --codes 4 --fps 20 --exit-after 4")[```
 shown 80 images in 4 s (0 late)
@@ -133,7 +133,7 @@ Separately, a screenshot of the live window, taken with ImageMagick's `import` w
 
 == Movies
 
-`optic-movie` writes `n` images of a `Transmitter` as a movie, choosing the format from the extension. Upstream exports a looping animation, and "any camera pointed at the file playing receives it like the live sender".
+`optic-movie` writes `n` images of a `Transmitter` as a movie, choosing the format from the extension. DOT exports a looping animation, and "any camera pointed at the file playing receives it like the live sender".
 
 #dtable(columns: (auto, auto, 1fr), ("Extension", "Written by", "Settings"),
   [`.apng`, `.png`], [`png` crate], [Greyscale, lossless, loops forever],
@@ -143,7 +143,7 @@ Separately, a screenshot of the live window, taken with ImageMagick's `import` w
 
 Frames go to `ffmpeg` as raw greyscale on a pipe, so the crate needs no video library. The image is padded with white to even dimensions, which 4:2:0 chroma requires. Since the codes are grey, chroma subsampling loses nothing. Lossy settings are the default because lossless H.264 requires the High 4:4:4 Predictive profile, which many hardware players lack.
 
-How long a movie should be depends on the codec. One Decimen cycle, `2k` frames, loops cleanly, as upstream's export does. lucifer has no cycle, so its movie should simply be long enough: `AnySender::finite_frames` is 1.5 times `Kt`, which survives a third of the frames being missed in one pass.
+How long a movie should be depends on the codec. One Decimen cycle, `2k` frames, loops cleanly, as DOT's export does. lucifer has no cycle, so its movie should simply be long enough: `AnySender::finite_frames` is 1.5 times `Kt`, which survives a third of the frames being missed in one pass.
 
 `read_movie` plays a movie back, APNG through the `image` crate and everything else through `ffmpeg`, and `receive_movie` feeds it to a `Scanner`:
 
@@ -157,7 +157,7 @@ received after 5 movie frames
 The test suite also round-trips Decimen through APNG and MP4, lossless MKV, and WebM.
 
 #takeaways(
-  [`optic` is codec-agnostic: frames to QR images and back, with one `Scanner` that routes Decimen and lucifer frames by magic and stays silent on everything else.],
+  [The `optic` crate works with either codec: frames to QR images and back, with one `Scanner` that routes Decimen and lucifer frames by magic and stays silent on everything else.],
   [`rqrr` can misgroup finder patterns between neighbouring codes; the scanner rescans in crops when any grid fails, and grids of four version-40 codes then decoded in full.],
   [The window and the movie writer are thin: a timer and a pixel buffer, and a pipe to `ffmpeg`. Both round-trip real files.],
 )
