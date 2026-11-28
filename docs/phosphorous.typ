@@ -44,6 +44,9 @@
 #outline(title: none, depth: 1, indent: 1em)
 #pagebreak()
 
+#include "introduction.typ"
+#pagebreak()
+
 #include "overview.typ"
 
 #part("The Decimen format", [A faithful reimplementation of wire v3: frames, the LT carousel, the file container, and the machines that drive them.])

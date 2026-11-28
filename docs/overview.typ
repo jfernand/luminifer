@@ -36,6 +36,10 @@ Neither codec performs input or output, reads a clock or draws a random number. 
 
 Both codecs are `#![no_std]` with `alloc`, and `#![forbid(unsafe_code)]`. They build for `thumbv7em-none-eabihf` and `wasm32-unknown-unknown`. `lucifer` has a default `std` feature that only switches on the SIMD paths of `raptorq`.
 
+== Why sans-io?
+
+Because doing it differently would be doing it worse.
+
 == How a transfer flows
 
 A file goes through the same four steps in both crates.

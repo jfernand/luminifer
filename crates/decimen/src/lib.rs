@@ -1,5 +1,11 @@
 //! Sans-io codec for the [Decimen optical transfer] wire format.
 //!
+//! A Rust port of the protocol code of Decimen Optical Transfer by Evan
+//! Crawley (Bash Alarmist): `shared/protocol.ts` and `shared/fountain.ts` at
+//! v0.5.3 (commit `5301fc2`). The design is theirs. Licensed, like upstream,
+//! AGPL-3.0-or-later; `NOTICE` carries upstream's notice, including portions
+//! contributed under the MIT license by Steve Dakh.
+//!
 //! Decimen moves a file from one device to another over a screen-to-camera
 //! link: the sender displays an endless stream of QR codes, the receiver
 //! points a camera at them and rebuilds the file. There is no back-channel, so

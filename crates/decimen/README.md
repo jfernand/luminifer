@@ -3,6 +3,12 @@
 Sans-io Rust codec for the [Decimen optical transfer](https://github.com/bashalarmistalt/decimen-optical-transfer)
 wire format (v3): fountain-coded file transfer over animated QR codes.
 
+This crate is a Rust port of the protocol code of **Decimen Optical Transfer** by Evan Crawley
+(Bash Alarmist): its `shared/protocol.ts` and `shared/fountain.ts` at v0.5.3 (commit `5301fc2`),
+following upstream's protocol, versioning and golden-vector documents. The design is theirs.
+Like upstream, it is licensed AGPL-3.0-or-later ([`LICENSE`](LICENSE)); [`NOTICE`](NOTICE) carries
+upstream's notice, including the MIT-licensed portions contributed by Steve Dakh.
+
 `#![no_std]` + `alloc`, `#![forbid(unsafe_code)]`. No camera, screen, clock, RNG or QR
 symbology. Bytes in, bytes and events out. Adapters (QR render/scan, CLI, wasm, …) go on top.
 

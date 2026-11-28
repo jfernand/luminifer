@@ -161,3 +161,15 @@
   ]
   body
 }
+
+// A chapter-like section with no number: the template's level-1 headings carry a numbered
+// badge, so this draws the same heavy rule and title type without one, and lists itself in
+// the contents through a hidden, unnumbered heading (as `part` does).
+#let unnumbered(title) = {
+  place(hide(heading(level: 1, numbering: none, outlined: true, title)))
+  block(width: 100%, above: 26pt, below: 12pt, breakable: false)[
+    #line(length: 100%, stroke: 2.4pt + fg-primary)
+    #v(6pt, weak: true)
+    #display(size: 25pt)[#title]
+  ]
+}
