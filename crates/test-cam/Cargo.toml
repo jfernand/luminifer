@@ -1,0 +1,14 @@
+[package]
+name = "test-cam"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Live camera viewer with every control the camera exposes, for setting up optic-cam"
+keywords = ["camera", "v4l2", "uvc", "viewer"]
+categories = ["multimedia::video", "gui"]
+publish = false
+
+[dependencies]
+eframe = "0.37.0"
+image = { workspace = true, features = ["jpeg"] }
+v4l.workspace = true

@@ -68,6 +68,12 @@ pub struct V4l2Camera {
     /// Controls changed through [`V4l2Camera::set_control`], with their
     /// original values, restored on drop.
     changed: Vec<(u32, v4l::control::Value)>,
+    /// Controls as requested, in order, re-applied once streaming has
+    /// started: some UVC bridges (seen on a Z-Star "Venus" camera) reset
+    /// their controls at stream start, intermittently.
+    requested: Vec<(u32, i64, bool)>,
+    /// Frames delivered so far.
+    frames: u64,
     fourcc: FourCC,
     width: usize,
     height: usize,
@@ -104,6 +110,8 @@ impl V4l2Camera {
             stream,
             device,
             changed: Vec::new(),
+            requested: Vec::new(),
+            frames: 0,
             fourcc: fmt.fourcc,
             width: fmt.width as usize,
             height: fmt.height as usize,
@@ -147,6 +155,14 @@ pub fn control_key(name: &str) -> String {
         .join("_")
 }
 
+fn control_value(raw: i64, is_bool: bool) -> v4l::control::Value {
+    if is_bool {
+        v4l::control::Value::Boolean(raw != 0)
+    } else {
+        v4l::control::Value::Integer(raw)
+    }
+}
+
 fn as_int(v: &v4l::control::Value) -> Option<i64> {
     match v {
         v4l::control::Value::Integer(i) => Some(*i),
@@ -185,7 +201,7 @@ impl V4l2Camera {
     /// Set the control whose [`ControlInfo::key`] is `key`. The original value
     /// is restored when the camera is dropped.
     pub fn set_control(&mut self, key: &str, value: i64) -> io::Result<()> {
-        use v4l::control::{Control, Type, Value};
+        use v4l::control::{Control, Type};
         let key = control_key(key);
         let desc = self
             .device
@@ -205,11 +221,11 @@ impl V4l2Camera {
             ));
         }
         let original = self.device.control(desc.id)?.value;
-        let value = match desc.typ {
-            Type::Boolean => Value::Boolean(value != 0),
-            _ => Value::Integer(value),
-        };
+        let (raw, is_bool) = (value, matches!(desc.typ, Type::Boolean));
+        let value = control_value(raw, is_bool);
         self.device.set_control(Control { id: desc.id, value })?;
+        self.requested.retain(|(id, _, _)| *id != desc.id);
+        self.requested.push((desc.id, raw, is_bool));
         if !self.changed.iter().any(|(id, _)| *id == desc.id) {
             self.changed.push((desc.id, original));
         }
@@ -228,6 +244,17 @@ impl Drop for V4l2Camera {
 
 impl Capture for V4l2Camera {
     fn next_frame(&mut self) -> io::Result<Option<GrayImage>> {
+        self.frames += 1;
+        if matches!(self.frames, 2 | 15) {
+            // Streaming has started (the first `next` turns it on): apply
+            // the requested controls again, in the order they were asked for.
+            for &(id, raw, is_bool) in &self.requested {
+                let _ = self.device.set_control(v4l::control::Control {
+                    id,
+                    value: control_value(raw, is_bool),
+                });
+            }
+        }
         let (buf, meta) = self.stream.next()?;
         let data = &buf[..(meta.bytesused as usize).min(buf.len())];
         Ok(match &self.fourcc.repr {
