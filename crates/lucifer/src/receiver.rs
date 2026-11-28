@@ -118,8 +118,15 @@ pub enum Event {
 #[derive(Debug)]
 enum State {
     Idle,
-    Receiving { id: StreamId, decoder: Decoder },
-    Finished { id: StreamId },
+    Receiving {
+        id: StreamId,
+        decoder: Decoder,
+    },
+    Finished {
+        id: StreamId,
+        /// Final symbol map and repair count, for a completed stream.
+        blocks: Option<(alloc::vec::Vec<crate::codec::BlockState>, u64)>,
+    },
 }
 
 /// The receive state machine.
@@ -157,6 +164,26 @@ impl Receiver {
         }
     }
 
+    /// What is known about each source symbol of the stream being received,
+    /// or the final map of one that completed (see [`Decoder::symbol_states`]).
+    /// `None` when idle or after a failure.
+    pub fn symbol_states(&self) -> Option<alloc::vec::Vec<crate::codec::BlockState>> {
+        match &self.state {
+            State::Receiving { decoder, .. } => Some(decoder.symbol_states()),
+            State::Finished { blocks, .. } => blocks.as_ref().map(|(s, _)| s.clone()),
+            State::Idle => None,
+        }
+    }
+
+    /// Distinct repair symbols received in the stream in progress.
+    pub fn repair_symbols(&self) -> Option<u64> {
+        match &self.state {
+            State::Receiving { decoder, .. } => Some(decoder.repair_symbols()),
+            State::Finished { blocks, .. } => blocks.as_ref().map(|(_, r)| *r),
+            State::Idle => None,
+        }
+    }
+
     /// Feed one decoded QR payload. Block solves, gzip and SHA-256 run on the
     /// calling thread.
     pub fn receive(&mut self, bytes: &[u8]) -> Event {
@@ -170,7 +197,7 @@ impl Receiver {
         let id = header.stream_id();
         let new_stream = match &self.state {
             State::Receiving { id: cur, .. } => *cur != id,
-            State::Finished { id: cur } if *cur == id => return Event::StreamFinished,
+            State::Finished { id: cur, .. } if *cur == id => return Event::StreamFinished,
             _ => true,
         };
         if new_stream {
@@ -192,6 +219,7 @@ impl Receiver {
                 progress,
             };
         };
+        let final_blocks = (decoder.symbol_states(), decoder.repair_symbols());
 
         let result = if fnv1a(payload) != header.payload_fnv {
             Err(TransferError::ChecksumMismatch)
@@ -208,7 +236,10 @@ impl Receiver {
         };
         match result {
             Ok(file) => {
-                self.state = State::Finished { id };
+                self.state = State::Finished {
+                    id,
+                    blocks: Some(final_blocks),
+                };
                 Event::Completed(ReceivedFile { file, progress })
             }
             Err(error) => self.fail(id, error),
@@ -216,7 +247,10 @@ impl Receiver {
     }
 
     fn fail(&mut self, stream: StreamId, error: TransferError) -> Event {
-        self.state = State::Finished { id: stream };
+        self.state = State::Finished {
+            id: stream,
+            blocks: None,
+        };
         Event::Failed { stream, error }
     }
 }

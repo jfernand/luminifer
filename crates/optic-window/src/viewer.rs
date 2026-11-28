@@ -37,13 +37,20 @@ pub enum ViewEnd {
     SourceEnded,
 }
 
-/// Show frames from `frames` until the user closes the window or every sender
-/// is dropped. Frames are drawn scaled to fit, keeping their aspect ratio.
-pub fn view(frames: Receiver<ViewFrame>, title: &str) -> Result<ViewEnd, ShowError> {
+/// Show frames from `frames` until the user closes the window, or until every
+/// sender is dropped. Frames are drawn scaled to fit, keeping their aspect
+/// ratio. Esc or Q closes the window while frames are still coming.
+///
+/// With `hold`, the window outlives its source: when every sender is dropped
+/// it keeps showing the last frame until the user presses any key or closes
+/// it, which is how a program shows a final result and waits to be dismissed.
+pub fn view(frames: Receiver<ViewFrame>, title: &str, hold: bool) -> Result<ViewEnd, ShowError> {
     let event_loop = EventLoop::new().map_err(ShowError::EventLoop)?;
     let mut app = Viewer {
         frames,
         title: title.to_string(),
+        hold,
+        ended: false,
         current: None,
         window: None,
         surface: None,
@@ -58,6 +65,9 @@ type Surface = softbuffer::Surface<Rc<Window>, Rc<Window>>;
 struct Viewer {
     frames: Receiver<ViewFrame>,
     title: String,
+    hold: bool,
+    /// The source has ended and a held window is waiting for a key.
+    ended: bool,
     current: Option<ViewFrame>,
     window: Option<Rc<Window>>,
     surface: Option<Surface>,
@@ -146,10 +156,13 @@ impl ApplicationHandler for Viewer {
                     },
                 ..
             } => {
-                if matches!(
-                    logical_key.as_ref(),
-                    Key::Named(NamedKey::Escape) | Key::Character("q")
-                ) {
+                // A held window waits for any key; a live one for Esc or Q.
+                if self.ended
+                    || matches!(
+                        logical_key.as_ref(),
+                        Key::Named(NamedKey::Escape) | Key::Character("q")
+                    )
+                {
                     event_loop.exit();
                 }
             }
@@ -158,16 +171,21 @@ impl ApplicationHandler for Viewer {
     }
 
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
+        if self.ended {
+            event_loop.set_control_flow(ControlFlow::Wait);
+            return;
+        }
         // Drain to the newest frame; a preview never needs the stale ones.
+        // The last frame a sender sends before hanging up is drawn too.
         let mut latest = None;
+        let mut disconnected = false;
         loop {
             match self.frames.try_recv() {
                 Ok(f) => latest = Some(f),
                 Err(TryRecvError::Empty) => break,
                 Err(TryRecvError::Disconnected) => {
-                    self.end = ViewEnd::SourceEnded;
-                    event_loop.exit();
-                    return;
+                    disconnected = true;
+                    break;
                 }
             }
         }
@@ -179,6 +197,16 @@ impl ApplicationHandler for Viewer {
             if let Some(w) = &self.window {
                 w.request_redraw();
             }
+        }
+        if disconnected {
+            self.end = ViewEnd::SourceEnded;
+            if self.hold {
+                self.ended = true;
+                event_loop.set_control_flow(ControlFlow::Wait);
+            } else {
+                event_loop.exit();
+            }
+            return;
         }
         event_loop.set_control_flow(ControlFlow::WaitUntil(
             Instant::now() + Duration::from_millis(10),

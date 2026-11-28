@@ -204,6 +204,18 @@ impl Encoder {
     }
 }
 
+/// What a receiver knows about one source block (or, for RaptorQ, one source
+/// symbol), for drawing a map of the transfer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum BlockState {
+    /// Not known yet.
+    Missing,
+    /// Arrived directly: a systematic frame (or source symbol) carried it.
+    Received,
+    /// Reconstructed from repair frames.
+    Recovered,
+}
+
 /// What [`Decoder::add`] did with a frame.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Added {
@@ -232,6 +244,8 @@ pub struct Decoder {
     total_len: u32,
     data: Box<[u8]>,
     solved: Box<[bool]>,
+    /// Blocks solved by a frame that carried them alone.
+    direct: Box<[bool]>,
     solved_count: usize,
     /// Pending-frame ids waiting on each block. Ids are never reused, so a
     /// stale id (its slot already `None`) is simply skipped.
@@ -271,6 +285,7 @@ impl Decoder {
             total_len,
             data: vec![0; ku * bl].into_boxed_slice(),
             solved: vec![false; ku].into_boxed_slice(),
+            direct: vec![false; ku].into_boxed_slice(),
             solved_count: 0,
             by_block: (0..ku).map(|_| Vec::new()).collect(),
             pending: Vec::new(),
@@ -307,6 +322,25 @@ impl Decoder {
         self.frames_redundant
     }
 
+    /// What is known about block `b`.
+    ///
+    /// # Panics
+    ///
+    /// If `b >= k`.
+    pub fn block_state(&self, b: u16) -> BlockState {
+        let b = usize::from(b);
+        match (self.solved[b], self.direct[b]) {
+            (false, _) => BlockState::Missing,
+            (true, true) => BlockState::Received,
+            (true, false) => BlockState::Recovered,
+        }
+    }
+
+    /// [`Self::block_state`] for every block, in order.
+    pub fn block_states(&self) -> Vec<BlockState> {
+        (0..self.k).map(|b| self.block_state(b)).collect()
+    }
+
     /// Every block is solved.
     pub fn is_complete(&self) -> bool {
         self.solved_count >= usize::from(self.k)
@@ -330,7 +364,11 @@ impl Decoder {
         data[..n].copy_from_slice(&block[..n]);
 
         let mut idx = Vec::with_capacity(REPAIR_DEGREE_MAX as usize);
-        for &b in frame_composition(self.k, self.session_id, seq).iter() {
+        let composition = frame_composition(self.k, self.session_id, seq);
+        if composition.is_systematic() && !self.solved[usize::from(composition[0])] {
+            self.direct[usize::from(composition[0])] = true;
+        }
+        for &b in composition.iter() {
             if self.solved[usize::from(b)] {
                 let off = usize::from(b) * bl;
                 xor_into(&mut data, &self.data[off..off + bl]);
@@ -568,6 +606,33 @@ mod tests {
         );
         assert_eq!(dec.add(1, &enc.encode(1)), Added::Solved(1));
         assert!(dec.payload().is_none());
+    }
+
+    #[test]
+    fn block_states_tell_received_from_recovered() {
+        let payload = test_payload(23 * 64 - 7);
+        let enc = Encoder::new(&payload, 64, 77).unwrap();
+        let k = u32::from(enc.k());
+        let mut dec = Decoder::new(enc.k(), 64, 77, payload.len() as u32).unwrap();
+        // Every sweep frame but block 5's, then repairs until done.
+        for seq in (0..k).filter(|&s| s != 5) {
+            dec.add(seq, &enc.encode(seq));
+        }
+        assert_eq!(dec.block_state(5), BlockState::Missing);
+        let mut seq = k;
+        while !dec.is_complete() {
+            dec.add(seq, &enc.encode(seq));
+            seq += 1;
+        }
+        let states = dec.block_states();
+        assert_eq!(states[5], BlockState::Recovered);
+        assert_eq!(
+            states
+                .iter()
+                .filter(|s| **s == BlockState::Received)
+                .count(),
+            22
+        );
     }
 
     #[test]

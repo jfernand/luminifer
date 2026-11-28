@@ -157,6 +157,8 @@ enum State {
     },
     Finished {
         id: StreamId,
+        /// The final block map, for a completed stream.
+        blocks: Option<alloc::vec::Vec<crate::fountain::BlockState>>,
     },
 }
 
@@ -208,6 +210,17 @@ impl Receiver {
         }
     }
 
+    /// What is known about each source block of the stream being received,
+    /// or, after a stream completes, its final map: for drawing the transfer.
+    /// `None` when idle or after a failure.
+    pub fn block_states(&self) -> Option<alloc::vec::Vec<crate::fountain::BlockState>> {
+        match &self.state {
+            State::Receiving { decoder, .. } => Some(decoder.block_states()),
+            State::Finished { blocks, .. } => blocks.clone(),
+            State::Idle => None,
+        }
+    }
+
     /// Feed one decoded QR payload.
     ///
     /// Completion does the CPU work of gzip inflation and SHA-256 on the
@@ -223,7 +236,7 @@ impl Receiver {
         let id = header.stream_id();
         let new_stream = match &self.state {
             State::Receiving { id: cur, .. } => *cur != id,
-            State::Finished { id: cur } if *cur == id => return Event::StreamFinished,
+            State::Finished { id: cur, .. } if *cur == id => return Event::StreamFinished,
             _ => true,
         };
         if new_stream {
@@ -272,6 +285,7 @@ impl Receiver {
             };
         }
 
+        let final_blocks = decoder.block_states();
         let payload = decoder.payload().expect("complete");
         let result = if fnv1a(payload) != header.payload_fnv {
             Err(TransferError::ChecksumMismatch)
@@ -288,7 +302,10 @@ impl Receiver {
         };
         match result {
             Ok(file) => {
-                self.state = State::Finished { id };
+                self.state = State::Finished {
+                    id,
+                    blocks: Some(final_blocks),
+                };
                 Event::Completed(ReceivedFile { file, progress })
             }
             Err(error) => self.fail(id, error),
@@ -296,7 +313,10 @@ impl Receiver {
     }
 
     fn fail(&mut self, stream: StreamId, error: TransferError) -> Event {
-        self.state = State::Finished { id: stream };
+        self.state = State::Finished {
+            id: stream,
+            blocks: None,
+        };
         Event::Failed { stream, error }
     }
 }

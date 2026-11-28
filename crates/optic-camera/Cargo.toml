@@ -12,6 +12,7 @@ decimen.workspace = true
 optic.workspace = true
 optic-window.workspace = true
 image = { workspace = true, features = ["jpeg"] }
+font8x8.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]
 v4l.workspace = true

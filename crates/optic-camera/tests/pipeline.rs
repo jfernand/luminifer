@@ -71,6 +71,7 @@ fn receives_a_lucifer_movie_through_a_simulated_camera() {
     let mut r = SplitMix32::new(8);
     let body: Vec<u8> = (0..6000).map(|_| r.next() as u8).collect();
     let (mut updates, mut found, mut failed) = (0, 0, 0);
+    let mut last_counts = None;
     let outcome = run(
         Box::new(camera(CodecChoice::Lucifer, &body)),
         &mut Scanner::new(),
@@ -80,6 +81,7 @@ fn receives_a_lucifer_movie_through_a_simulated_camera() {
         },
         |u| {
             updates += 1;
+            last_counts = u.blocks.as_ref().map(|m| m.counts());
             found += u.detections.len();
             failed += u.detections.iter().filter(|d| d.payload.is_none()).count();
             ControlFlow::Continue(())
@@ -91,6 +93,8 @@ fn receives_a_lucifer_movie_through_a_simulated_camera() {
             assert_eq!(file.bytes, body);
             assert!(stats.codes >= 13, "Kt is 13 at 479-byte symbols");
             assert!(updates > 0);
+            let (_, _, missing) = last_counts.expect("a block map on the final update");
+            assert_eq!(missing, 0, "the completing update shows every block in");
             eprintln!(
                 "{updates} frames scanned, {found} codes found, {failed} failed to decode, {} codes read",
                 stats.codes

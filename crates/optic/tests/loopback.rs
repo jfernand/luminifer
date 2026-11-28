@@ -226,3 +226,25 @@ fn every_code_in_a_2x2_version_40_grid_decodes() {
         );
     }
 }
+
+#[test]
+fn the_completing_frame_counts_in_progress() {
+    let s = lucifer::Sender::from_file(
+        "p.bin",
+        "",
+        noise(3000, 6),
+        lucifer::SenderConfig {
+            frame_bytes: 300,
+            session_id: 2,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let need = u64::from(s.total_symbols());
+    let mut rx = Scanner::new();
+    let last = (0..)
+        .map(|seq| rx.receive(&s.frame(seq)))
+        .find(|e| e.file().is_some())
+        .unwrap();
+    assert_eq!(last.progress(), Some((need, need)));
+}

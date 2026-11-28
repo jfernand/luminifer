@@ -1,7 +1,8 @@
 //! A preview frame: the camera image, each code outlined (green when it
-//! decoded, red when it was found but didn't), and a progress bar.
+//! decoded, red when it was found but didn't), and a progress bar; and, with
+//! [`compose`], a map of the file's blocks beside it.
 
-use optic::{Detection, GrayImage};
+use optic::{BlockMap, BlockState, Detection, GrayImage};
 
 const GREEN: u32 = 0x0030_e060;
 const RED: u32 = 0x00f0_4030;
@@ -71,5 +72,172 @@ fn line(px: &mut [u32], w: usize, h: usize, a: (i32, i32), b: (i32, i32), thick:
             err += dx;
             y += sy;
         }
+    }
+}
+
+const PANEL: u32 = 0x0018_1818;
+const MISSING: u32 = 0x0034_3434;
+const RECEIVED: u32 = 0x0030_c060;
+const RECOVERED: u32 = 0x0040_90ff;
+
+/// The preview of [`draw`] with a block map to its right: one cell per source
+/// block (Decimen) or source symbol (lucifer), in file order, row by row.
+/// Green arrived directly, blue was recovered from repair frames, grey is
+/// still missing. Returns `(width, height, pixels)`.
+pub fn compose(
+    img: &GrayImage,
+    detections: &[Detection],
+    progress: Option<(u64, u64)>,
+    blocks: Option<&BlockMap>,
+) -> (usize, usize, Vec<u32>) {
+    let left = draw(img, detections, progress);
+    let (w, h) = (img.width, img.height);
+    let pw = h * 3 / 4;
+    let cw = w + pw;
+    let mut px = vec![PANEL; cw * h];
+    for y in 0..h {
+        px[y * cw..y * cw + w].copy_from_slice(&left[y * w..(y + 1) * w]);
+    }
+    if let Some(map) = blocks.filter(|m| !m.states.is_empty()) {
+        let margin = (h / 40).max(4);
+        let (aw, ah) = (pw - 2 * margin, h - 2 * margin);
+        let (side, cols) = grid(map.states.len(), aw, ah);
+        let gap = usize::from(side >= 5);
+        for (i, s) in map.states.iter().enumerate() {
+            let (cx, cy) = (w + margin + (i % cols) * side, margin + (i / cols) * side);
+            let color = match s {
+                BlockState::Missing => MISSING,
+                BlockState::Received => RECEIVED,
+                BlockState::Recovered => RECOVERED,
+            };
+            for y in cy..cy + side - gap {
+                px[y * cw + cx..y * cw + cx + side - gap].fill(color);
+            }
+        }
+    }
+    (cw, h, px)
+}
+
+/// The largest square cell side, and the columns, that fit `n` cells in
+/// `w` by `h` pixels.
+fn grid(n: usize, w: usize, h: usize) -> (usize, usize) {
+    let mut side = (((w * h) as f64 / n.max(1) as f64).sqrt() as usize + 1)
+        .min(w)
+        .min(h);
+    loop {
+        let cols = (w / side.max(1)).max(1);
+        if side <= 1 || n.div_ceil(cols) * side <= h {
+            return (side.max(1), cols);
+        }
+        side -= 1;
+    }
+}
+
+/// White, for card text.
+pub const TEXT: u32 = 0x00f0_ebe1;
+/// Amber, for card headings.
+pub const HEADING: u32 = AMBER;
+/// Green, for good news on a card.
+pub const GOOD: u32 = RECEIVED;
+/// Red, for bad news on a card.
+pub const BAD: u32 = RED;
+
+fn glyph(c: char) -> [u8; 8] {
+    use font8x8::UnicodeFonts;
+    font8x8::BASIC_FONTS
+        .get(c)
+        .or_else(|| font8x8::LATIN_FONTS.get(c))
+        .or_else(|| font8x8::BASIC_FONTS.get('?'))
+        .unwrap_or([0; 8])
+}
+
+/// Draw `s` with its top-left corner at `(x, y)`, each font pixel `scale`
+/// pixels square. Characters outside the canvas are clipped.
+#[allow(clippy::too_many_arguments)]
+pub fn text(
+    px: &mut [u32],
+    w: usize,
+    h: usize,
+    x: usize,
+    y: usize,
+    scale: usize,
+    color: u32,
+    s: &str,
+) {
+    for (i, c) in s.chars().enumerate() {
+        let gx = x + i * 8 * scale;
+        for (row, bits) in glyph(c).iter().enumerate() {
+            for col in 0..8 {
+                if bits >> col & 1 == 0 {
+                    continue;
+                }
+                for dy in 0..scale {
+                    for dx in 0..scale {
+                        let (px_, py_) = (gx + col * scale + dx, y + row * scale + dy);
+                        if px_ < w && py_ < h {
+                            px[py_ * w + px_] = color;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// A card over a dimmed frame: `lines` of `(text, colour)`, centred on the
+/// canvas, in a scale that fits.
+pub fn card(w: usize, h: usize, mut px: Vec<u32>, lines: &[(String, u32)]) -> Vec<u32> {
+    for p in &mut px {
+        let (r, g, b) = (*p >> 16 & 0xff, *p >> 8 & 0xff, *p & 0xff);
+        *p = ((r / 4) << 16) | ((g / 4) << 8) | (b / 4);
+    }
+    let longest = lines
+        .iter()
+        .map(|(s, _)| s.chars().count())
+        .max()
+        .unwrap_or(1)
+        .max(1);
+    let scale = ((w * 9 / 10) / (longest * 8))
+        .min((h * 8 / 10) / (lines.len().max(1) * 12))
+        .clamp(1, 4);
+    let (lh, tw) = (12 * scale, longest * 8 * scale);
+    let (x0, y0) = ((w - tw.min(w)) / 2, (h - (lh * lines.len()).min(h)) / 2);
+    let pad = 4 * scale;
+    for y in y0.saturating_sub(pad)..(y0 + lh * lines.len() + pad).min(h) {
+        for x in x0.saturating_sub(pad)..(x0 + tw + pad).min(w) {
+            px[y * w + x] = 0x0010_1010;
+        }
+    }
+    for (i, (s, color)) in lines.iter().enumerate() {
+        text(&mut px, w, h, x0, y0 + i * lh, scale, *color, s);
+    }
+    px
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn grid_fits() {
+        for n in [1, 7, 101, 616, 11_445, 65_535] {
+            let (side, cols) = grid(n, 500, 680);
+            assert!(
+                side == 1 || (cols * side <= 500 && n.div_ceil(cols) * side <= 680),
+                "n={n}"
+            );
+        }
+        assert_eq!(grid(1, 500, 680).0, 500);
+    }
+
+    #[test]
+    fn text_draws_and_clips() {
+        let (w, h) = (40, 10);
+        let mut px = vec![0u32; w * h];
+        text(&mut px, w, h, 0, 0, 1, 7, "HI");
+        assert!(px.contains(&7));
+        text(&mut px, w, h, 35, 5, 3, 9, "clipped"); // must not panic
+        let out = card(w, h, vec![0x00ff_ffff; w * h], &[("ok".into(), 5)]);
+        assert!(out.contains(&5) && out.iter().all(|&p| p != 0x00ff_ffff));
     }
 }

@@ -14,6 +14,8 @@ use raptorq::{
     SourceBlockEncoder,
 };
 
+pub use decimen::fountain::BlockState;
+
 use crate::frame::{ESI_LIMIT, Geometry, MAX_SOURCE_SYMBOLS_PER_BLOCK};
 
 /// Errors constructing an [`Encoder`] or [`Decoder`].
@@ -250,6 +252,37 @@ impl Decoder {
         self.frames_redundant
     }
 
+    /// What is known about each source symbol of the object, in order:
+    /// received directly, recovered by decoding its block, or missing. Repair
+    /// symbols have no place in this map; see [`Self::repair_symbols`].
+    pub fn symbol_states(&self) -> Vec<BlockState> {
+        let mut out = Vec::with_capacity(self.geometry.total_symbols() as usize);
+        for (b, block) in self.blocks.iter().enumerate() {
+            let done = matches!(block, Block::Done);
+            for esi in 0..self.geometry.block_symbols(b as u8) {
+                out.push(if self.seen[b].contains(&esi) {
+                    BlockState::Received
+                } else if done {
+                    BlockState::Recovered
+                } else {
+                    BlockState::Missing
+                });
+            }
+        }
+        out
+    }
+
+    /// Distinct repair symbols received, over all blocks.
+    pub fn repair_symbols(&self) -> u64 {
+        (0..self.blocks.len())
+            .map(|b| {
+                self.seen[b]
+                    .range(self.geometry.block_symbols(b as u8)..)
+                    .count() as u64
+            })
+            .sum()
+    }
+
     /// Every block recovered.
     pub fn is_complete(&self) -> bool {
         self.blocks_done == self.blocks.len()
@@ -286,9 +319,6 @@ impl Decoder {
         self.data[start..start + block.len()].copy_from_slice(&block);
         self.blocks[b] = Block::Done;
         self.blocks_done += 1;
-        if self.is_complete() {
-            self.seen = Vec::new();
-        }
         Added::BlockDecoded
     }
 
@@ -373,6 +403,39 @@ mod tests {
     fn multiple_source_blocks() {
         let (dec, _) = run(400_000, 512, 300, 0.25, 7);
         assert!(dec.geometry().source_blocks > 1);
+    }
+
+    #[test]
+    fn symbol_states_show_the_solve() {
+        let p = payload(20_000);
+        let enc = Encoder::new(&p, 1000, 8192).unwrap();
+        let kt = enc.geometry().total_symbols();
+        let mut dec = Decoder::new(enc.geometry()).unwrap();
+        // Source symbols 0..kt except 3 and 7, then repairs.
+        for esi in (0..kt).filter(|e| *e != 3 && *e != 7) {
+            dec.add(0, esi, &enc.encode(0, esi));
+        }
+        let s = dec.symbol_states();
+        assert_eq!(
+            (s[3], s[7], s[0]),
+            (
+                BlockState::Missing,
+                BlockState::Missing,
+                BlockState::Received
+            )
+        );
+        let mut esi = kt;
+        while !dec.is_complete() {
+            dec.add(0, esi, &enc.encode(0, esi));
+            esi += 1;
+        }
+        let s = dec.symbol_states();
+        assert_eq!((s[3], s[7]), (BlockState::Recovered, BlockState::Recovered));
+        assert_eq!(
+            s.iter().filter(|x| **x == BlockState::Received).count() as u32,
+            kt - 2
+        );
+        assert!(dec.repair_symbols() >= 2);
     }
 
     #[test]

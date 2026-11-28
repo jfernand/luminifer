@@ -184,7 +184,8 @@ impl AnyEvent {
         }
     }
 
-    /// `(useful frames, frames needed)` for an accepted frame.
+    /// `(useful frames, frames needed)` for an accepted frame, or for the
+    /// frame that completed the transfer.
     pub fn progress(&self) -> Option<(u64, u64)> {
         match self {
             Self::Decimen(decimen::Event::Accepted { progress: p, .. }) => {
@@ -193,8 +194,43 @@ impl AnyEvent {
             Self::Lucifer(lucifer::Event::Accepted { progress: p, .. }) => {
                 Some((p.useful_frames(), u64::from(p.symbols_needed)))
             }
+            // The frame that completes a transfer counts too.
+            Self::Decimen(decimen::Event::Completed(r)) => {
+                Some((r.progress.useful_frames(), u64::from(r.progress.k)))
+            }
+            Self::Lucifer(lucifer::Event::Completed(r)) => Some((
+                r.progress.useful_frames(),
+                u64::from(r.progress.symbols_needed),
+            )),
             _ => None,
         }
+    }
+}
+
+pub use decimen::fountain::BlockState;
+
+/// A map of the transfer in progress: one cell per source block (Decimen) or
+/// source symbol (lucifer).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BlockMap {
+    /// The stream's codec.
+    pub codec: Codec,
+    /// One state per block or source symbol, in file order.
+    pub states: Vec<BlockState>,
+    /// lucifer only: distinct repair symbols received, which stand in for
+    /// whichever source symbols are still missing.
+    pub repair: Option<u64>,
+}
+
+impl BlockMap {
+    /// `(received, recovered, missing)` cell counts.
+    pub fn counts(&self) -> (usize, usize, usize) {
+        let n = |s| self.states.iter().filter(|x| **x == s).count();
+        (
+            n(BlockState::Received),
+            n(BlockState::Recovered),
+            n(BlockState::Missing),
+        )
     }
 }
 
@@ -203,6 +239,8 @@ impl AnyEvent {
 pub struct Scanner {
     decimen: decimen::Receiver,
     lucifer: lucifer::Receiver,
+    /// The codec whose receiver last accepted a frame.
+    last: Option<Codec>,
 }
 
 impl Scanner {
@@ -213,9 +251,32 @@ impl Scanner {
 
     /// Feed one decoded QR payload.
     pub fn receive(&mut self, frame: &[u8]) -> AnyEvent {
-        match codec_of(frame) {
+        let event = match codec_of(frame) {
             Codec::Decimen => AnyEvent::Decimen(self.decimen.receive(frame)),
             Codec::Lucifer => AnyEvent::Lucifer(self.lucifer.receive(frame)),
+        };
+        match &event {
+            AnyEvent::Decimen(decimen::Event::Accepted { .. }) => self.last = Some(Codec::Decimen),
+            AnyEvent::Lucifer(lucifer::Event::Accepted { .. }) => self.last = Some(Codec::Lucifer),
+            _ => {}
+        }
+        event
+    }
+
+    /// The block map of the stream that last accepted a frame: live while it
+    /// is in progress, and its final map once it has completed.
+    pub fn block_map(&self) -> Option<BlockMap> {
+        match self.last? {
+            Codec::Decimen => Some(BlockMap {
+                codec: Codec::Decimen,
+                states: self.decimen.block_states()?,
+                repair: None,
+            }),
+            Codec::Lucifer => Some(BlockMap {
+                codec: Codec::Lucifer,
+                states: self.lucifer.symbol_states()?,
+                repair: self.lucifer.repair_symbols(),
+            }),
         }
     }
 

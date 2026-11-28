@@ -15,7 +15,7 @@ use std::sync::{Arc, Condvar, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use optic::{AnyEvent, Detection, GrayImage, Scanner};
+use optic::{AnyEvent, BlockMap, Detection, GrayImage, Scanner};
 
 /// A source of camera frames.
 pub trait Capture: Send {
@@ -60,6 +60,9 @@ pub struct Update {
     pub detections: Vec<Detection>,
     /// Receiver events, one per decoded code.
     pub events: Vec<AnyEvent>,
+    /// Which blocks of the file are in, for the stream that last accepted a
+    /// frame (its final map once it completes).
+    pub blocks: Option<BlockMap>,
     /// Counters.
     pub stats: Stats,
 }
@@ -189,10 +192,12 @@ pub fn run(
             elapsed: start.elapsed(),
         };
         let file = events.iter().find_map(|e| e.file().cloned());
+        let blocks = scanner.block_map();
         let update = Update {
             image,
             detections,
             events,
+            blocks,
             stats,
         };
         let flow = on_update(&update);
