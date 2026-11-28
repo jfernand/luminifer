@@ -1,0 +1,5 @@
+4K shrunk vs 1080p: mean abs difference 13.34
+4K centre crop vs 1080p: mean abs difference 73.42
+edge width (4K px): 4K median 3.68, 1080p median 5.21, ratio 1.42
+4K     pixel noise sd 2.78, neighbour correlation lag1 +0.47, lag2 -0.18
+1080p  pixel noise sd 0.99, neighbour correlation lag1 +0.47, lag2 +0.16

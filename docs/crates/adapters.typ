@@ -8,7 +8,7 @@ The codecs stop at frame bytes. Three crates take them the rest of the way to li
   ("Source", [#repo("crates/optic/"), 1,220 lines · #repo("crates/optic-movie/"), 494 lines · #repo("crates/optic-window/"), 373 lines, with their tests]),
   ("Depends on", [`qrcode` (encoding), `rqrr` (detection and decoding), `image` and `png` (files), `winit` and `softbuffer` (the window), the `ffmpeg` command (video)]),
   ("Tools", [`optic send` / `optic recv` (PNG frames), `optic-show` (live window), `optic-movie encode` / `decode`]),
-  ("Tests", [8 for `optic`, 3 for `optic-movie`, and the recorded runs below]),
+  ("Tests", [10 for `optic`, 3 for `optic-movie`, and the recorded runs below]),
 )
 
 == QR symbols
@@ -38,13 +38,18 @@ pub fn encode(data: &[u8], version: Version, config: &QrConfig) -> Result<Self, 
 
 == Finding codes
 
-`raster::scan` hands a greyscale image to `rqrr`, which finds finder patterns, groups them into candidate grids, and decodes each. With several codes in view, `rqrr` sometimes groups finder patterns from neighbouring codes into one false grid and then misses a real one. In a recorded case, one 2×2 image of version-40 codes lost one code whatever the gap between codes or the module size, although that code decoded alone. A wider quiet zone happened to fix the first payload it was tried on, and not the next. The scanner therefore rescans on failure:
+`raster::detect` hands a greyscale image to `rqrr` @wanzenbug2026rqrr, which finds finder patterns, groups them into candidate grids, and decodes each. It returns every code it found as a `Detection`: four corners in image pixels, and a payload if the code decoded. `raster::scan` keeps only the payloads. The corners serve the camera adapter of @optic-camera, which outlines codes and meters their pixels.
 
-#srcfile("crates/optic/src/raster.rs", lines: ((132, 155),), notes: ((135, [A frame in which every grid decoded costs one pass, which is the common case.]), (138, [Overlapping 2×2 and 3×3 crops cover grids of up to nine codes. Payloads are deduplicated, since a code inside an overlap is found twice.]),))[```rust
-pub fn scan(width: usize, height: usize, luma: &[u8]) -> Vec<Vec<u8>> {
+Two things go wrong, and `detect` answers each. A camera's modules have soft edges, and at 3 to 4 pixels each `rqrr` often finds a code without decoding it; enlarging that one code 2× and trying again recovers some of them. With several codes in view, `rqrr` sometimes groups finder patterns from neighbouring codes into one false grid and then misses a real one. In a recorded case, one 2×2 image of version-40 codes lost one code whatever the gap between codes or the module size, although that code decoded alone. A wider quiet zone happened to fix the first payload it was tried on, and not the next. So when a grid still fails, the image is scanned again in crops:
+
+#srcfile("crates/optic/src/raster.rs", lines: ((178, 209),), notes: ((181, [A code that is found but doesn't decode is retried first on its own, enlarged 2× with bilinear smoothing (`retry_enlarged`). That recovers some soft, camera-sized modules.]), (184, [A frame in which every grid decoded costs one pass, which is the common case.]), (187, [Overlapping 2×2 and 3×3 crops cover grids of up to nine codes. Codes are added only if their payload is new, since a code inside an overlap is found twice.]),))[```rust
+pub fn detect(width: usize, height: usize, luma: &[u8]) -> Vec<Detection> {
     assert_eq!(luma.len(), width * height);
-    let (mut found, failed) = scan_region(width, luma, 0, 0, width, height);
-    if failed == 0 {
+    let mut found = detect_region(width, luma, 0, 0, width, height);
+    for d in found.iter_mut().filter(|d| d.payload.is_none()) {
+        d.payload = retry_enlarged(width, height, luma, d);
+    }
+    if found.iter().all(|d| d.payload.is_some()) {
         return found;
     }
     for n in [2, 3] {
@@ -56,15 +61,20 @@ pub fn scan(width: usize, height: usize, luma: &[u8]) -> Vec<Vec<u8>> {
                 let y0 = (j * ch).saturating_sub(my);
                 let x1 = ((i + 1) * cw + mx).min(width);
                 let y1 = ((j + 1) * ch + my).min(height);
-                for p in scan_region(width, luma, x0, y0, x1 - x0, y1 - y0).0 {
-                    if !found.contains(&p) {
-                        found.push(p);
+                for d in detect_region(width, luma, x0, y0, x1 - x0, y1 - y0) {
+                    let new = d
+                        .payload
+                        .as_ref()
+                        .is_some_and(|p| !found.iter().any(|f| f.payload.as_ref() == Some(p)));
+                    if new {
+                        found.push(d);
                     }
                 }
             }
         }
     }
     found
+}
 ```]
 
 `Scanner` routes each payload by its magic. `0xD1 0x4C` goes to a lucifer receiver; everything else goes to a Decimen receiver, whose `classify` rejects foreign codes silently. One scanner therefore receives either codec, and ignores URLs and shop signs. `AnyEvent` gives the file, a message to show (rejections that speak, and failures), or progress.
@@ -75,7 +85,7 @@ test every_code_in_a_2x2_version_40_grid_decodes ... ok
 test lucifer_grid_of_four_with_dropped_images ... ok
 test mixed_codecs_and_foreign_codes_in_one_scanner ... ok
 test survives_a_degraded_capture ... ok
-test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.32s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.64s
 ```]
 
 `survives_a_degraded_capture` scales each image to three quarters with a box filter, squeezes it into grey levels 40 to 200, and adds noise of up to 12 levels. `rqrr` stopped finding codes at about 30 levels of noise on top of the same blur and contrast. A real camera's noise after its own processing is usually lower, but this is a simulation, not a camera.
@@ -83,7 +93,7 @@ test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 `optic send` writes PNG frames and `optic recv` reads them. Recorded with a 50,000-byte file, four codes per image, and every fifth image deleted:
 
 #output(title: "optic recv, every fifth image deleted")[```
-received after 9 images, 33 codes
+received after 7 images, 28 codes
 identical: yes
 received after 5 images, 18 codes
 identical: yes
@@ -95,7 +105,7 @@ The first is Decimen (`k` = 18), the second lucifer (`Kt` = 18). lucifer complet
 
 `optic-window` opens a window with `winit` and draws into it with `softbuffer`, a plain pixel buffer, so it needs no GPU. A worker thread renders images ahead through a bounded queue of eight, so QR encoding never stalls the event loop. Each image is scaled by the largest whole number that fits, which keeps every module the same size on screen, and centred on white. Frames advance on a timer:
 
-#srcfile("crates/optic-window/src/lib.rs", lines: ((292, 306),), notes: ((299, [The renderer fell behind; the current image stays up one more period. `ShowStats::late` counts these.]), (303, [After a stall, the clock restarts instead of flashing the missed frames to catch up.]),))[```rust
+#srcfile("crates/optic-window/src/lib.rs", lines: ((299, 313),), notes: ((306, [The renderer fell behind; the current image stays up one more period. `ShowStats::late` counts these.]), (310, [After a stall, the clock restarts instead of flashing the missed frames to catch up.]),))[```rust
 let now = Instant::now();
 if !self.paused && now >= self.next_at {
     match self.recv.try_recv() {
@@ -138,9 +148,9 @@ How long a movie should be depends on the codec. One Decimen cycle, `2k` frames,
 `read_movie` plays a movie back, APNG through the `image` crate and everything else through `ffmpeg`, and `receive_movie` feeds it to a `Scanner`:
 
 #output(title: "optic-movie encode, then decode (lucifer, four codes per frame)")[```
-wrote $TMP/loop.apng: 8 frames of 1480x1480 at 15 fps (0.5 s, 406965 bytes, 32 QR codes of 2953 bytes)
+wrote $TMP/loop.apng: 8 frames of 1480x1480 at 15 fps (0.5 s, 405816 bytes, 32 QR codes of 2953 bytes)
 received after 5 movie frames
-wrote $TMP/clip.mp4: 8 frames of 1480x1480 at 15 fps (0.5 s, 504660 bytes, 32 QR codes of 2953 bytes)
+wrote $TMP/clip.mp4: 8 frames of 1480x1480 at 15 fps (0.5 s, 503607 bytes, 32 QR codes of 2953 bytes)
 received after 5 movie frames
 ```]
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checks that every line of an #output block is in the file's recordings, docs/output/<name>/.
+"""Checks that every line of an #output block is in the file's recordings, docs/output/<name>/ (and below).
 Usage: python3 -I docs/tools/check-quotes.py docs/crates/fit.typ ..."""
 import glob, os, re, sys
 norm = lambda l: re.sub(r"\s+", " ", l).strip()
@@ -7,8 +7,9 @@ root, bad = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "outp
 for file in sys.argv[1:]:
     name = os.path.splitext(os.path.basename(file))[0]
     recorded = set()
-    for path in glob.glob(os.path.join(root, name, "*")):
-        with open(path, errors="replace") as f: recorded.update(norm(l) for l in f)
+    for path in glob.glob(os.path.join(root, name, "**", "*"), recursive=True):
+        if os.path.isfile(path):
+            with open(path, errors="replace") as f: recorded.update(norm(l) for l in f)
     blocks = re.findall(r'#output\(title: "((?:[^"\\]|\\.)*)"[^\n]*\n?\s*```\w*\n(.*?)\n\s*```', open(file).read(), re.S)
     n = 0
     for title, body in blocks:

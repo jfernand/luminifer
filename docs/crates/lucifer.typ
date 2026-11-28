@@ -8,7 +8,7 @@
   ("Source", [#repo("crates/lucifer/src/"), 5 files, 1,285 lines with their unit tests]),
   ("Depends on", [`decimen` (container, hashes), `raptorq` 2.0 without `std` unless the default `std` feature is on]),
   ("Used by", [`optic` and the adapters built on it]),
-  ("Tests", [9 unit tests, 5 receiver tests, 1 doc test, and the `compare` example of @measurements]),
+  ("Tests", [10 unit tests, 5 receiver tests, 1 doc test, and the `compare` and `aliasing` examples of @measurements]),
 )
 
 == Why a second code
@@ -76,9 +76,9 @@ The stream identity is the session id, `payloadFnv`, the OTI and the critical fl
 
 == The code
 
-`codec::Encoder::new` chooses `Z` as the fewest blocks of at most `max_block_symbols` symbols each, 8,192 by default, and builds one `raptorq::SourceBlockEncoder` per block. That constructor does the expensive part, generating each block's intermediate symbols, and it took 274 ms for a 32 MiB container in @measurements. After that, symbols are cheap and random-access. The sender's schedule interleaves blocks round-robin, and walks each block's ESIs upward: first its `K` source symbols, then repair symbols forever.
+`codec::Encoder::new` chooses `Z` as the fewest blocks of at most `max_block_symbols` symbols each, 8,192 by default, and builds one `raptorq::SourceBlockEncoder` per block. That constructor does the expensive part, generating each block's intermediate symbols, and it took 226 ms for a 32 MiB container in @measurements. After that, symbols are cheap and random-access. The sender's schedule interleaves blocks round-robin, and walks each block's ESIs upward: first its `K` source symbols, then repair symbols forever.
 
-#srcfile("crates/lucifer/src/codec.rs", lines: ((120, 123),))[```rust
+#srcfile("crates/lucifer/src/codec.rs", lines: ((122, 125),))[```rust
 pub fn payload_id(&self, seq: u32) -> (u8, u32) {
     let z = u32::from(self.geometry.source_blocks);
     ((seq % z) as u8, (seq / z) % ESI_LIMIT)
@@ -89,7 +89,7 @@ There is no carousel. A repair symbol is exactly as useful as a source symbol, s
 
 Source symbols are sliced straight out of the encoder's own copy of the padded payload. `raptorq`'s `source_packets` would clone the whole block for one symbol:
 
-#srcfile("crates/lucifer/src/codec.rs", lines: ((135, 150),), notes: ((144, [A repair symbol with ESI `e` is `raptorq`'s repair symbol `e - K`: the crate numbers repairs from the end of the source symbols.]),))[```rust
+#srcfile("crates/lucifer/src/codec.rs", lines: ((137, 152),), notes: ((146, [A repair symbol with ESI `e` is `raptorq`'s repair symbol `e - K`: the crate numbers repairs from the end of the source symbols.]),))[```rust
 pub fn encode_into(&self, sbn: u8, esi: u32, out: &mut [u8]) {
     assert!(esi < ESI_LIMIT, "ESI is 24-bit");
     let t = usize::from(self.geometry.symbol_size);
@@ -110,7 +110,7 @@ pub fn encode_into(&self, sbn: u8, esi: u32, out: &mut [u8]) {
 
 The `Decoder` keeps one `raptorq::SourceBlockDecoder` per block, and its own set of seen ESIs per block for the statistics. When a block decodes, its bytes are copied into one flat buffer and the block decoder is dropped:
 
-#srcfile("crates/lucifer/src/codec.rs", lines: ((263, 292),), notes: ((265, [The decoder is public, so it validates its input itself rather than relying on `classify`. `raptorq` panics on an out-of-range `SBN` or a short symbol.]), (281, [`raptorq` tries to solve as soon as a block holds `K` distinct symbols, and again on each further symbol if the system was rank-deficient. With few blocks of at most 8,192 symbols each, the work comes in a few bursts across the transfer instead of all at the end.]),))[```rust
+#srcfile("crates/lucifer/src/codec.rs", lines: ((296, 323),), notes: ((298, [The decoder is public, so it validates its input itself rather than relying on `classify`. `raptorq` panics on an out-of-range `SBN` or a short symbol.]), (314, [`raptorq` tries to solve as soon as a block holds `K` distinct symbols, and again on each further symbol if the system was rank-deficient. With few blocks of at most 8,192 symbols each, the work comes in a few bursts across the transfer instead of all at the end.]),))[```rust
 pub fn add(&mut self, sbn: u8, esi: u32, symbol: &[u8]) -> Added {
     let b = usize::from(sbn);
     if b >= self.blocks.len()
@@ -137,10 +137,8 @@ pub fn add(&mut self, sbn: u8, esi: u32, symbol: &[u8]) -> Added {
     self.data[start..start + block.len()].copy_from_slice(&block);
     self.blocks[b] = Block::Done;
     self.blocks_done += 1;
-    if self.is_complete() {
-        self.seen = Vec::new();
-    }
     Added::BlockDecoded
+}
 ```]
 
 == Sender and receiver

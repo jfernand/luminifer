@@ -1,0 +1,3 @@
+/dev/video0: BisonCam,NB Pro: BisonCam,NB Pr (1280x720 MJPG), 6 scan workers
+received in 242.9 s (7286 camera frames, 7285 scanned, 1195 codes)
+wrote /home/javier/Downloads/decimen (1).pdf (596086 bytes, application/pdf, SHA-256 verified)

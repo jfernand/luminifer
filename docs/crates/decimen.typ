@@ -8,7 +8,7 @@
   ("Source", [#repo("crates/decimen/src/"), 7 files, 2,563 lines with their unit tests]),
   ("Depends on", [`sha2`, `miniz_oxide`, `crc32fast`, all without `std`]),
   ("Used by", [`lucifer` (the `container` and `hash` modules)]),
-  ("Tests", [29 unit tests, 3 conformance tests against upstream (@app-conformance), 1 doc test]),
+  ("Tests", [30 unit tests, 3 conformance tests against upstream (@app-conformance), 1 doc test]),
 )
 
 == Frames
@@ -114,7 +114,7 @@ pub fn frame_composition(k: u16, session_id: u16, seq: u32) -> Composition {
 
 The `Decoder` is a peeling decoder. A new frame first has every already-solved block XORed out of it. If none remain, the frame was redundant. If one remains, that block is solved. Otherwise the frame waits, filed under each block it still covers:
 
-#srcfile("crates/decimen/src/fountain.rs", lines: ((317, 358),), notes: ((318, [Sequence numbers are remembered in a `BTreeSet`, so a frame the camera reads twice counts as a duplicate, not as progress.]), (342, [`frames_redundant` is what upstream's progress bar subtracts: on a lossy stream the carousel re-sweeps blocks the receiver already has, under fresh sequence numbers.]),))[```rust
+#srcfile("crates/decimen/src/fountain.rs", lines: ((351, 395),), notes: ((352, [Sequence numbers are remembered in a `BTreeSet`, so a frame the camera reads twice counts as a duplicate, not as progress.]), (368, [A block carried alone by a sweep frame is marked as received directly; one solved any other way is reported as recovered. This feeds the block map of the camera chapter.]), (382, [`frames_redundant` is what upstream's progress bar subtracts: on a lossy stream the carousel re-sweeps blocks the receiver already has, under fresh sequence numbers.]),))[```rust
 pub fn add(&mut self, seq: u32, block: &[u8]) -> Added {
     if !self.seen.insert(seq) {
         self.frames_dup += 1;
@@ -131,7 +131,11 @@ pub fn add(&mut self, seq: u32, block: &[u8]) -> Added {
     data[..n].copy_from_slice(&block[..n]);
 
     let mut idx = Vec::with_capacity(REPAIR_DEGREE_MAX as usize);
-    for &b in frame_composition(self.k, self.session_id, seq).iter() {
+    let composition = frame_composition(self.k, self.session_id, seq);
+    if composition.is_systematic() && !self.solved[usize::from(composition[0])] {
+        self.direct[usize::from(composition[0])] = true;
+    }
+    for &b in composition.iter() {
         if self.solved[usize::from(b)] {
             let off = usize::from(b) * bl;
             xor_into(&mut data, &self.data[off..off + bl]);
@@ -156,12 +160,11 @@ pub fn add(&mut self, seq: u32, block: &[u8]) -> Added {
         }
     }
 }
-
 ```]
 
 Solving a block starts a cascade. Every frame waiting on that block is reduced, and any frame reduced to one block solves that block in turn:
 
-#srcfile("crates/decimen/src/fountain.rs", lines: ((360, 396),), notes: ((375, [`by_block` hands over its list, so each waiting frame is visited once per solved block.]), (376, [Pending frames live in a slab whose slots are never reused, so an id left behind in another block's list finds an empty slot and is skipped. That replaces upstream's deletions from `Set`s.]),))[```rust
+#srcfile("crates/decimen/src/fountain.rs", lines: ((398, 434),), notes: ((413, [`by_block` hands over its list, so each waiting frame is visited once per solved block.]), (414, [Pending frames live in a slab whose slots are never reused, so an id left behind in another block's list finds an empty slot and is skipped. That replaces upstream's deletions from `Set`s.]),))[```rust
 fn resolve(&mut self, b0: u16, w0: Box<[u8]>) -> usize {
     let bl = usize::from(self.block_len);
     let mut queue = vec![(b0, w0)];
@@ -271,19 +274,19 @@ So an adapter can pace frames as it likes, tile several codes on screen by handi
 
 `Receiver` has three states: idle, receiving one stream, and finished with one stream. A frame either fails to parse (`Event::Rejected`), belongs to the current stream, starts a new one, or belongs to a stream that has already finished (`Event::StreamFinished`):
 
-#srcfile("crates/decimen/src/receiver.rs", lines: ((222, 228),))[```rust
+#srcfile("crates/decimen/src/receiver.rs", lines: ((235, 241),))[```rust
 fn accept(&mut self, header: &FrameHeader, block: &[u8]) -> Event {
     let id = header.stream_id();
     let new_stream = match &self.state {
         State::Receiving { id: cur, .. } => *cur != id,
-        State::Finished { id: cur } if *cur == id => return Event::StreamFinished,
+        State::Finished { id: cur, .. } if *cur == id => return Event::StreamFinished,
         _ => true,
     };
 ```]
 
 A new stream is checked before anything is allocated: its `totalLen` against `ReceiverConfig::max_container_bytes`, which defaults to the largest container a 64 MiB file can produce, and its geometry against `Decoder::new`. When the decoder completes, the receiver verifies the payload in the same order upstream does:
 
-#srcfile("crates/decimen/src/receiver.rs", lines: ((275, 288),))[```rust
+#srcfile("crates/decimen/src/receiver.rs", lines: ((289, 302),))[```rust
 let payload = decoder.payload().expect("complete");
 let result = if fnv1a(payload) != header.payload_fnv {
     Err(TransferError::ChecksumMismatch)
@@ -307,7 +310,7 @@ test fountain::tests::encoded_stream_matches_upstream_fingerprints ... ok
 test frame::tests::canonical_frame_is_byte_exact ... ok
 test frame::tests::classification_vectors ... ok
 test receiver::tests::hostile_geometry_is_refused_before_allocating ... ok
-test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
 test decodes_typescript_gzip_stream_with_loss ... ok
 test upstream_transfer_conformance ... ok
 ```]

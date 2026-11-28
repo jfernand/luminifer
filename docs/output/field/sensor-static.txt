@@ -1,0 +1,2 @@
+4K shrunk vs 1080p: mean abs difference 0.87
+4K centre crop vs 1080p: mean abs difference 34.79

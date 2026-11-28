@@ -1,0 +1,14 @@
+/dev/video0: BisonCam,NB Pro: BisonCam,NB Pr (1280x720 MJPG), 6 scan workers
+Transfer complete
+decimen.pdf
+596086 bytes, application/pdf
+SHA-256 verified (1af49d8f37854b03...)
+saved to /home/javier/Downloads/decimen (5).pdf
+lucifer: 616 blocks
+  375 received, 241 recovered, 0 missing, 241 repair symbols
+  616 of 616 blocks known
+time: 78.2 s, 77.6 s from the first code
+speed: 3.7 KB/s sent on average, peak 4.8 KB/s
+  7.5 KB/s of file after unpacking (288 KB sent for 582 KB)
+camera: 2334 frames at 29.9 fps, 2334 scanned
+codes read: 897, 616 useful

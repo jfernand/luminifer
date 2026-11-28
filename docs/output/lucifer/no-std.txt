@@ -1,3 +1,4 @@
 $ cargo build --release -p lucifer --no-default-features --target thumbv7em-none-eabihf
+   Compiling decimen v0.1.0 (/data/RustroverProjects/decimen/crates/decimen)
    Compiling lucifer v0.1.0 (/data/RustroverProjects/decimen/crates/lucifer)
-    Finished `release` profile [optimized] target(s) in 0.61s
+    Finished `release` profile [optimized] target(s) in 1.50s

@@ -1,0 +1,8 @@
+/dev/video0: BisonCam,NB Pro: BisonCam,NB Pr (1280x720 MJPG), 6 scan workers
+Stopped: no complete file
+lucifer: 616 blocks
+  260 received, 0 recovered, 356 missing, 214 repair symbols
+time: 300.0 s
+camera: 9005 frames at 30.0 fps, 9004 scanned
+codes read: 904, 474 useful
+no complete file was received

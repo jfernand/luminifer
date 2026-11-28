@@ -1,4 +1,4 @@
-# decimen workspace
+# phosphorous
 
 Sans-io Rust codecs for moving a file over a screen-to-camera link as animated QR codes.
 
@@ -27,8 +27,18 @@ cargo run --release -p optic-camera --bin optic-cam -- --out ~/Downloads
 
 For a 720p webcam, send with `--frame-bytes 500` to `1000` so each module covers at least 3–4 camera pixels.
 
-The technical report, ISSS-TR-0507, is in [`docs/`](docs): `typst compile docs/decimen.typ`.
+The technical report, ISSS-TR-0507, is in [`docs/`](docs): `typst compile docs/phosphorous.typ`.
 Its outputs are recorded by `docs/record.sh`, and its listings and quotes are checked by
 `docs/tools/check-snippets.py` and `docs/tools/check-quotes.py`.
 
-License: undecided. Upstream is AGPL-3.0-or-later, and `decimen` closely follows it; see the report's Appendix B.
+## License
+
+- `decimen` is **AGPL-3.0-or-later** ([`crates/decimen/LICENSE`](crates/decimen/LICENSE)): it follows
+  [Decimen Optical Transfer](https://github.com/bashalarmistalt/decimen-optical-transfer)'s
+  `protocol.ts` and `fountain.ts` closely and is a derivative of that AGPL code.
+- Every other crate is **MIT OR Apache-2.0** ([`LICENSE-MIT`](LICENSE-MIT), [`LICENSE-APACHE`](LICENSE-APACHE)).
+
+`lucifer`, `optic` and the tools built on them depend on `decimen` (for its container and hashes,
+and for the Decimen codec). Their own source is MIT/Apache, but a program built from them includes
+`decimen`, and distributing such a program, or serving it over a network, means meeting the AGPL
+for the whole.

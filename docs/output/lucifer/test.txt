@@ -4,12 +4,13 @@ test codec::tests::clean_sweep_needs_exactly_kt ... ok
 test codec::tests::heavy_loss_still_costs_almost_nothing_in_symbols ... ok
 test codec::tests::multiple_source_blocks ... ok
 test codec::tests::repair_only_receiver_joining_after_the_sweep ... ok
+test codec::tests::symbol_states_show_the_solve ... ok
 test codec::tests::tiny_payloads_and_bad_input ... ok
 test frame::tests::canonical_frame_is_byte_exact ... ok
 test frame::tests::classification ... ok
 test frame::tests::decimen_frames_are_named_not_decoded ... ok
 test frame::tests::partition_matches_rfc ... ok
-test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
      Running tests/receiver.rs (/data/cargo-build/release/build/lucifer/bde8bca0fa2e937b/out/receiver-bde8bca0fa2e937b)
 test corruption_is_caught ... ok
 test ignorable_flags_and_rejections ... ok

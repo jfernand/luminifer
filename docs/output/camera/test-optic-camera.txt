@@ -1,0 +1,22 @@
+$ cargo test --release -p optic-camera -- --test-threads=1
+     Running unittests src/lib.rs (/data/cargo-build/release/build/optic-camera/6e907341283f823f/out/optic_camera-6e907341283f823f)
+test convert::tests::mjpeg_round_trip ... ok
+test convert::tests::yuyv_takes_every_other_byte_and_honours_stride ... ok
+test meter::tests::only_counts_pixels_inside_the_quad ... ok
+test meter::tests::reports_clipping_and_crushing ... ok
+test meter::tests::separates_dark_and_light ... ok
+test overlay::tests::grid_fits ... ok
+test overlay::tests::text_draws_and_clips ... ok
+test snitch::tests::saves_baseline_undecoded_and_drought_frames ... ok
+test text::tests::bitmap_fallback_draws ... ok
+test text::tests::blend_endpoints ... ok
+test text::tests::system_fonts_draw_smooth_text_when_installed ... ok
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+     Running unittests src/bin/optic-cam.rs (/data/cargo-build/release/build/optic-camera/994d4a5c2904f644/out/optic_cam-994d4a5c2904f644)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/pipeline.rs (/data/cargo-build/release/build/optic-camera/5b60928aa00ab746/out/pipeline-5b60928aa00ab746)
+test breaking_stops_the_pipeline ... ok
+test receives_a_lucifer_movie_through_a_simulated_camera ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.76s
+   Doc-tests optic_camera
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

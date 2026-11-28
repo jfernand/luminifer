@@ -1,0 +1,18 @@
+set power_line_frequency = 2 (restored on exit)
+set auto_exposure = 1 (restored on exit)
+set exposure_time_absolute = 10000 (restored on exit)
+/dev/video2: YW3609A  (1920x1080 MJPG), 6 scan workers
+saved 273 frames to $SCRATCH/yw-snitch-1
+Transfer complete
+decimen.pdf
+596086 bytes, application/pdf
+SHA-256 verified (1af49d8f37854b03...)
+saved to /home/javier/Downloads/decimen (6).pdf
+lucifer: 616 blocks
+  309 received, 307 recovered, 0 missing, 307 repair symbols
+  616 of 616 blocks known
+time: 64.2 s, 63.8 s from the first code
+speed: 4.5 KB/s sent on average, peak 5.0 KB/s
+  9.1 KB/s of file after unpacking (288 KB sent for 582 KB)
+camera: 1915 frames at 29.8 fps, 1883 scanned
+codes read: 1192, 616 useful

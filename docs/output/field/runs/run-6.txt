@@ -1,0 +1,13 @@
+/dev/video0: BisonCam,NB Pro: BisonCam,NB Pr (1280x720 MJPG), 6 scan workers
+saved 274 frames to $SCRATCH/snitch-1
+Transfer complete
+decimen.pdf
+596086 bytes, application/pdf
+SHA-256 verified (1af49d8f37854b03...)
+saved to /home/javier/Downloads/decimen (4).pdf
+lucifer: 616 blocks
+  444 received, 172 recovered, 0 missing, 172 repair symbols
+time: 66.9 s, 66.2 s from the first code
+speed: 8.8 KB/s from the first code, peak 5.0 KB/s
+camera: 1994 frames at 29.8 fps, 1993 scanned
+codes read: 1058, 616 useful

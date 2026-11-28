@@ -8,6 +8,7 @@ test container::tests::names_are_sanitised ... ok
 test container::tests::precompressed_types ... ok
 test container::tests::sha256_rejects_changed_bytes ... ok
 test container::tests::snippets ... ok
+test fountain::tests::block_states_tell_received_from_recovered ... ok
 test fountain::tests::composition_is_systematic_then_mid_degree ... ok
 test fountain::tests::encoded_stream_matches_upstream_fingerprints ... ok
 test fountain::tests::frames_decode_in_any_order ... ok
@@ -29,7 +30,7 @@ test receiver::tests::rejections_and_corruption ... ok
 test receiver::tests::restart_switches_streams_and_finished_streams_stay_quiet ... ok
 test sender::tests::capacity_and_frame_size_errors ... ok
 test sender::tests::frames_fill_their_budget_and_parse ... ok
-test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
      Running tests/conformance.rs (/data/cargo-build/release/build/decimen/e5556b7c9c598fb1/out/conformance-e5556b7c9c598fb1)
 test decodes_typescript_gzip_stream_with_loss ... ok
 test decodes_typescript_snippet ... ok

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Records the outputs the report quotes into docs/output/<section>/.
 # Usage: docs/record.sh [section ...]   (default: every section below)
-# Reads the working tree, which for the report's recordings was commit 570f366. Set UPSTREAM to a
+# Reads the working tree, which for the report's recordings was commit 53c257e. Set UPSTREAM to a
 # checkout of decimen-optical-transfer and TSX to tsx's esm loader to record the
 # TypeScript interop check as well.
 set -euo pipefail
@@ -45,6 +45,25 @@ adapters() {
         "$bin/optic-show" --codec lucifer --codes 4 --fps 20 --exit-after 4 "$tmp/blob.bin" > "$OUT/show.txt" 2>&1
     fi
 }
+camera() {
+    tests optic-camera > "$OUT/test-optic-camera.txt"
+    tests test-cam > "$OUT/test-test-cam.txt"
+}
+# The live runs need a phone in front of a camera, so they are not re-run here. Their logs
+# are kept in output/field/logs/, and this recomputes every summary the report quotes.
+# With SENSOR set to a directory holding 4k.png and 1080p.png (optic-cam --snapshot of
+# one still scene), it also re-runs the sensor checks; SENSOR_STATIC, the field-of-view check.
+field() {
+    python3 -I "$DOCS/tools/field.py" > "$OUT/summaries.txt"
+    if [ -n "${SENSOR:-}" ]; then
+        python3 -I "$DOCS/tools/sensor.py" "$SENSOR/4k.png" "$SENSOR/1080p.png" > "$OUT/sensor.txt"
+    fi
+    # The field-of-view comparison wants a scene that didn't change between the two
+    # captures; SENSOR_STATIC holds such a pair (a defocused, still scene).
+    if [ -n "${SENSOR_STATIC:-}" ]; then
+        python3 -I "$DOCS/tools/sensor.py" "$SENSOR_STATIC/4k.png" "$SENSOR_STATIC/1080p.png" | head -2 > "$OUT/sensor-static.txt"
+    fi
+}
 appendix-conformance() {
     if [ -n "${UPSTREAM:-}" ] && [ -n "${TSX:-}" ]; then
         local tmp; tmp=$(mktemp -d)
@@ -54,7 +73,7 @@ appendix-conformance() {
         run node --import "$TSX" "$DOCS/tools/ts-decode.mts" "$UPSTREAM" "$tmp/rust.frames" > "$OUT/ts-decodes-rust.txt"
     fi
 }
-[ $# -eq 0 ] && set -- decimen lucifer measurements adapters appendix-conformance
+[ $# -eq 0 ] && set -- decimen lucifer measurements adapters camera field appendix-conformance
 for s in "$@"; do
     export OUT=$DOCS/output/$s; mkdir -p "$OUT"; echo "=== $s"; "$s"
 done

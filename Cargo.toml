@@ -4,6 +4,9 @@ members = ["crates/*"]
 
 [workspace.package]
 version = "0.1.0"
+# Every crate but `decimen`, which is AGPL-3.0-or-later as a derivative of upstream.
+license = "MIT OR Apache-2.0"
+authors = ["Javier Fernandez"]
 edition = "2024"
 rust-version = "1.85"
 

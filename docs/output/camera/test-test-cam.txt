@@ -1,0 +1,6 @@
+$ cargo test --release -p test-cam -- --test-threads=1
+     Running unittests src/main.rs (/data/cargo-build/release/build/test-cam/791f57a6e412a71c/out/test_cam-791f57a6e412a71c)
+test camera::tests::focus_rises_with_detail ... ok
+test camera::tests::yuv_endpoints ... ok
+test controls::tests::keys_match_optic_cam ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

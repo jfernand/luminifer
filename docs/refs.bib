@@ -294,3 +294,147 @@
   keywords    = {standards and specifications, standards, ISO, QR code, barcodes},
   note        = {Fourth edition; supersedes ISO/IEC 18004:2015. No local copy: paywalled. Entry taken from the bibliographer's iso18004 (written as techreport here, which Typst reads); cited by session decimen}
 }
+
+@article{otsu1979threshold,
+  author   = {Otsu, Nobuyuki},
+  title    = {A Threshold Selection Method from Gray-Level Histograms},
+  journal  = {IEEE Transactions on Systems, Man, and Cybernetics},
+  volume   = {9},
+  number   = {1},
+  pages    = {62--66},
+  year     = {1979},
+  month    = jan,
+  doi      = {10.1109/TSMC.1979.4310076},
+  keywords = {image processing, thresholding, otsu method, histograms, binarization},
+  note     = {No local copy: paywalled at IEEE Xplore and no author- or institution-hosted copy found (only third-party lecture notes and aggregator records); cited by session decimen}
+}
+
+@techreport{usb2012universal,
+  author      = {{USB Video Class Device Working Group}},
+  title       = {Universal Serial Bus Device Class Definition for Video Devices},
+  institution = {USB Implementers Forum},
+  type        = {USB Device Class Specification},
+  number      = {Revision 1.5},
+  year        = {2012},
+  month       = aug,
+  url         = {https://www.usb.org/document-library/video-class-v15-document-set},
+  keywords    = {usb, uvc, webcams, video capture, standards},
+  note        = {Local copy: /data/RustroverProjects/decimen/docs/refs/usb2012universal.pdf (official USB-IF PDF "UVC 1.5 Class specification.pdf", 184 pages, with text layer, extracted from the Video Class v1.5 document set zip; the payload, transport, FAQ and example documents in the zip were not kept); obtained from: https://www.usb.org/sites/default/files/USB_Video_Class_1_5.zip, fetched 2026-11-28 by session decimen}
+}
+
+@misc{linux2026video,
+  author       = {{The kernel development community}},
+  title        = {Part {I} -- Video for Linux {API}},
+  howpublished = {The Linux Kernel documentation, Linux Media Infrastructure userspace API (built from Linux 7.4.0-rc4)},
+  year         = {2026},
+  url          = {https://www.kernel.org/doc/html/latest/userspace-api/media/v4l/v4l2.html},
+  keywords     = {linux, v4l2, video capture, webcams, api documentation},
+  note         = {Local copy: /data/RustroverProjects/decimen/docs/refs/linux2026video.html (HTML page, without stylesheets; the "latest" documentation, which changes with each kernel release); obtained from: https://www.kernel.org/doc/html/latest/userspace-api/media/v4l/v4l2.html, fetched 2026-11-28 by session decimen}
+}
+
+@misc{linux2026user,
+  author       = {{The kernel development community}},
+  title        = {User Controls},
+  howpublished = {The Linux Kernel documentation, Part {I} -- Video for Linux {API}, section 1.9 (built from Linux 7.4.0-rc4)},
+  year         = {2026},
+  url          = {https://www.kernel.org/doc/html/latest/userspace-api/media/v4l/control.html},
+  keywords     = {linux, v4l2, camera controls, webcams, api documentation},
+  note         = {Local copy: /data/RustroverProjects/decimen/docs/refs/linux2026user.html (HTML page, without stylesheets; covers the user-class controls such as V4L2\_CID\_BRIGHTNESS, V4L2\_CID\_GAIN and V4L2\_CID\_POWER\_LINE\_FREQUENCY); obtained from: https://www.kernel.org/doc/html/latest/userspace-api/media/v4l/control.html, fetched 2026-11-28 by session decimen}
+}
+
+@misc{linux2026camera,
+  author       = {{The kernel development community}},
+  title        = {Camera Control Reference},
+  howpublished = {The Linux Kernel documentation, Part {I} -- Video for Linux {API}, section 1.11 (built from Linux 7.4.0-rc4)},
+  year         = {2026},
+  url          = {https://www.kernel.org/doc/html/latest/userspace-api/media/v4l/ext-ctrls-camera.html},
+  keywords     = {linux, v4l2, camera controls, exposure, webcams, api documentation},
+  note         = {Local copy: /data/RustroverProjects/decimen/docs/refs/linux2026camera.html (HTML page, without stylesheets; defines V4L2\_CID\_EXPOSURE\_AUTO and V4L2\_CID\_EXPOSURE\_ABSOLUTE, the control v4l2-ctl lists as exposure\_time\_absolute, in 100 microsecond units); obtained from: https://www.kernel.org/doc/html/latest/userspace-api/media/v4l/ext-ctrls-camera.html, fetched 2026-11-28 by session decimen}
+}
+
+@article{liang2008analysis,
+  author   = {Liang, Chia-Kai and Chang, Li-Wen and Chen, Homer H.},
+  title    = {Analysis and Compensation of Rolling Shutter Effect},
+  journal  = {IEEE Transactions on Image Processing},
+  volume   = {17},
+  number   = {8},
+  pages    = {1323--1330},
+  year     = {2008},
+  month    = aug,
+  doi      = {10.1109/TIP.2008.925384},
+  keywords = {image processing, rolling shutter, cmos image sensors, motion compensation},
+  note     = {No local copy: paywalled at IEEE Xplore and no author- or institution-hosted copy found (only a third-party aggregator copy and library catalog records); cited by session decimen}
+}
+
+@misc{sony2019imx415,
+  author       = {{Sony Semiconductor Solutions Corporation}},
+  title        = {{IMX415-AAQR}: Diagonal 6.43 mm (Type 1/2.8) {CMOS} Solid-state Image Sensor with Square Pixel for Color Cameras},
+  howpublished = {Product flyer, Ver. 1.0},
+  year         = {2019},
+  url          = {https://www.sony-semicon.com/files/62/flyer_security/IMX415-AAQR_Flyer.pdf},
+  keywords     = {image sensors, cmos image sensors, starvis, security cameras, datasheets},
+  note         = {Local copy: /data/RustroverProjects/decimen/docs/refs/sony2019imx415.pdf (official Sony flyer, 2 pages, with text layer); obtained from: https://www.sony-semicon.com/files/62/flyer_security/IMX415-AAQR_Flyer.pdf, fetched 2026-11-28 by session decimen}
+}
+
+@misc{ernerfeldt2026egui,
+  author       = {Ernerfeldt, Emil and others},
+  title        = {egui: an easy-to-use immediate mode {GUI} in Rust (with the eframe framework)},
+  howpublished = {GitHub repository and crates.io crates, MIT OR Apache-2.0},
+  year         = {2026},
+  url          = {https://github.com/emilk/egui},
+  keywords     = {software, rust, gui, immediate mode gui, egui, eframe},
+  note         = {Local copy: /data/RustroverProjects/decimen/docs/refs/ernerfeldt2026egui.md (README.md at commit de7af55b36227f87e307b4cae521d4056fbcaef6, workspace version 0.37.0); obtained from: https://raw.githubusercontent.com/emilk/egui/de7af55b36227f87e307b4cae521d4056fbcaef6/README.md, fetched 2026-11-28 by session decimen}
+}
+
+@misc{hesse2024v4l,
+  author       = {Hesse, Christopher N.},
+  title        = {v4l: Safe video4linux ({V4L}) bindings for Rust},
+  howpublished = {GitHub repository (libv4l-rs) and crates.io crate, MIT},
+  year         = {2024},
+  url          = {https://github.com/raymanfx/libv4l-rs},
+  keywords     = {software, rust, v4l2, video capture, webcams},
+  note         = {Local copy: /data/RustroverProjects/decimen/docs/refs/hesse2024v4l.md (README.md at commit 30f6dbaeed5cdb1b33760fc5b35c1b545cfe0e46, crate version 0.14.0, the latest commit on master); obtained from: https://raw.githubusercontent.com/raymanfx/libv4l-rs/30f6dbaeed5cdb1b33760fc5b35c1b545cfe0e46/README.md, fetched 2026-11-28 by session decimen}
+}
+
+@misc{wanzenbug2026rqrr,
+  author       = {{WanzenBug}},
+  title        = {rqrr: rust-qr-reader, find and read {QR} codes},
+  howpublished = {GitHub repository and crates.io crate, (MIT OR Apache-2.0) AND ISC; based on quirc},
+  year         = {2026},
+  url          = {https://github.com/WanzenBug/rqrr},
+  keywords     = {software, rust, qr codes, barcodes, qr decoding},
+  note         = {Local copy: /data/RustroverProjects/decimen/docs/refs/wanzenbug2026rqrr.md (README.md at commit a62fda575254a1de532c8eaf5785c3d74f4eeb1a, crate version 0.11.0); obtained from: https://raw.githubusercontent.com/WanzenBug/rqrr/a62fda575254a1de532c8eaf5785c3d74f4eeb1a/README.md, fetched 2026-11-28 by session decimen}
+}
+
+@misc{cumbo2026fontdue,
+  author       = {Cumbo, Joe},
+  title        = {fontdue: a pure Rust font rasterizer},
+  howpublished = {GitHub repository and crates.io crate, MIT OR Apache-2.0 OR Zlib},
+  year         = {2026},
+  url          = {https://github.com/mooman219/fontdue},
+  keywords     = {software, rust, fonts, font rasterization, text rendering},
+  note         = {Local copy: /data/RustroverProjects/decimen/docs/refs/cumbo2026fontdue.md (README.md at commit 1a84e6d31ad8f91be74a2d446a8e966e2bf4ba88, crate version 0.9.5); obtained from: https://raw.githubusercontent.com/mooman219/fontdue/1a84e6d31ad8f91be74a2d446a8e966e2bf4ba88/README.md, fetched 2026-11-28 by session decimen}
+}
+
+@misc{pacaud2026aravis,
+  author       = {Pacaud, Emmanuel and others},
+  title        = {Aravis: a vision library for {GenICam} based cameras ({GigE} {Vision} and {USB3} {Vision})},
+  howpublished = {GitHub repository (AravisProject), LGPL-2.1-or-later},
+  year         = {2026},
+  url          = {https://github.com/AravisProject/aravis},
+  keywords     = {software, machine vision, genicam, gige vision, usb3 vision, industrial cameras},
+  note         = {Local copy: /data/RustroverProjects/decimen/docs/refs/pacaud2026aravis.md (README.md at commit ab893fd7f04f6aa2200b71ce7e67ed75a51d9b6e, version 0.9.4 in meson.build); obtained from: https://raw.githubusercontent.com/AravisProject/aravis/ab893fd7f04f6aa2200b71ce7e67ed75a51d9b6e/README.md, fetched 2026-11-28 by session decimen}
+}
+
+@article{reed1960polynomial,
+  author   = {Reed, Irving S. and Solomon, Gustave},
+  title    = {Polynomial Codes over Certain Finite Fields},
+  journal  = {Journal of the Society for Industrial and Applied Mathematics},
+  volume   = {8},
+  number   = {2},
+  pages    = {300--304},
+  year     = {1960},
+  doi      = {10.1137/0108018},
+  keywords = {coding theory, error-correcting codes, Reed--Solomon codes, erasure codes},
+  note     = {No local copy: paywalled (SIAM); cited by session decimen}
+}

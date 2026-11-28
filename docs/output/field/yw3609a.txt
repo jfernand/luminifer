@@ -1,0 +1,31 @@
+$ optic-cam --device /dev/video3 --list-controls
+brightness                         50   range 0..=100, default 50  
+contrast                            0   range 0..=100, default 0  
+saturation                          0   range 0..=128, default 0  
+hue                                 0   range -127..=127, default 0  
+white_balance_automatic             1   range 0..=1, default 1  
+power_line_frequency                1   range 0..=2, default 1  0=Disabled, 1=50 Hz, 2=60 Hz
+white_balance_temperature        4600   range 2800..=6500, default 4600  
+sharpness                           0   range 0..=255, default 0  
+auto_exposure                       3   range 0..=3, default 3  1=Manual Mode, 3=Aperture Priority Mode
+exposure_time_absolute          10000   range 312..=80000, default 156  
+$ arecord -D hw:CARD=YW3609A,DEV=0 -f S16_LE -r 16000 -c 2 -t raw -d 3 mic.raw
+arecord: pcm_read:2240: read error: Input/output error
+bytes recorded: 0
+$ cat /proc/asound/card1/stream0
+YW3609A YW3609A at usb-0000:00:14.0-3, high speed : USB Audio
+
+Capture:
+  Status: Stop
+  Interface 3
+    Altset 1
+    Format: S16_LE
+    Channels: 2
+    Endpoint: 0x83 (3 IN) (SYNC)
+    Rates: 16000
+    Data packet interval: 1000 us
+    Bits: 16
+    Channel map: FL FR
+# 4K capture of 2026-11-28 (optic-cam --width 3840 --height 2160 --no-preview --seconds 4), phone in view:
+camera: 33 frames at 8.6 fps, 26 scanned
+codes read: 0
