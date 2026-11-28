@@ -1,0 +1,243 @@
+//! The two ends of an optical link, for either codec.
+
+use decimen::container::File;
+use qrcode::Version;
+
+use crate::qr::{QrConfig, QrError, Symbol, version_for};
+use crate::raster::{GrayImage, Layout, render, scan};
+
+/// Anything that produces wire frames by sequence number.
+pub trait FrameSource {
+    /// Bytes in every frame.
+    fn frame_len(&self) -> usize;
+    /// Write frame `seq` into `out`, returning its length.
+    fn write_frame(&self, seq: u32, out: &mut [u8]) -> usize;
+}
+
+impl FrameSource for decimen::Sender {
+    fn frame_len(&self) -> usize {
+        decimen::Sender::frame_len(self)
+    }
+    fn write_frame(&self, seq: u32, out: &mut [u8]) -> usize {
+        decimen::Sender::write_frame(self, seq, out)
+    }
+}
+
+impl FrameSource for lucifer::Sender {
+    fn frame_len(&self) -> usize {
+        lucifer::Sender::frame_len(self)
+    }
+    fn write_frame(&self, seq: u32, out: &mut [u8]) -> usize {
+        lucifer::Sender::write_frame(self, seq, out)
+    }
+}
+
+/// Why a transmitter could not be built.
+#[derive(Debug)]
+pub enum LinkError {
+    /// The frame is larger than a version-40 symbol holds at this ECC level.
+    FrameTooLarge {
+        /// Frame length.
+        frame_len: usize,
+    },
+    /// The QR encoder failed.
+    Qr(QrError),
+}
+
+impl core::fmt::Display for LinkError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::FrameTooLarge { frame_len } => {
+                write!(f, "{frame_len}-byte frames do not fit in one QR symbol")
+            }
+            Self::Qr(e) => write!(f, "QR encoding failed: {e}"),
+        }
+    }
+}
+
+impl std::error::Error for LinkError {}
+
+/// Sender side: turns a [`FrameSource`] into images of one or more QR codes.
+///
+/// The QR version is fixed from the frame length when the transmitter is
+/// built, so every symbol in the stream has the same size and a display never
+/// has to re-layout mid-stream. Each image carries `codes_per_image`
+/// consecutive sequence numbers.
+pub struct Transmitter<S> {
+    source: S,
+    version: Version,
+    qr: QrConfig,
+    layout: Layout,
+    codes_per_image: usize,
+    buf: Vec<u8>,
+}
+
+impl<S: FrameSource> Transmitter<S> {
+    /// A transmitter showing `codes_per_image` codes per image (at least 1).
+    pub fn new(
+        source: S,
+        qr: QrConfig,
+        layout: Layout,
+        codes_per_image: usize,
+    ) -> Result<Self, LinkError> {
+        let frame_len = source.frame_len();
+        let version =
+            version_for(frame_len, qr.ec_level).ok_or(LinkError::FrameTooLarge { frame_len })?;
+        Ok(Self {
+            buf: vec![0; frame_len],
+            source,
+            version,
+            qr,
+            layout,
+            codes_per_image: codes_per_image.max(1),
+        })
+    }
+
+    /// The QR version every symbol uses.
+    pub fn version(&self) -> Version {
+        self.version
+    }
+
+    /// QR codes in each image.
+    pub fn codes_per_image(&self) -> usize {
+        self.codes_per_image
+    }
+
+    /// The frame source.
+    pub fn source(&self) -> &S {
+        &self.source
+    }
+
+    /// Image size in pixels.
+    pub fn image_px(&self) -> (usize, usize) {
+        self.layout
+            .canvas_px(self.codes_per_image, self.version.width() as usize)
+    }
+
+    /// The symbol for frame `seq`.
+    pub fn symbol(&mut self, seq: u32) -> Result<Symbol, LinkError> {
+        let n = self.source.write_frame(seq, &mut self.buf);
+        Symbol::encode(&self.buf[..n], self.version, &self.qr).map_err(LinkError::Qr)
+    }
+
+    /// Image number `tick`: frames `tick * n .. tick * n + n` for `n` codes per image.
+    pub fn image(&mut self, tick: u32) -> Result<GrayImage, LinkError> {
+        let n = self.codes_per_image as u32;
+        let symbols = (0..n)
+            .map(|i| self.symbol(tick.wrapping_mul(n).wrapping_add(i)))
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(render(&symbols, &self.layout))
+    }
+}
+
+/// Which codec a frame belongs to, by its magic.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Codec {
+    /// `0xD1 0xC3` (and Decimen's legacy markers), or anything unrecognised.
+    Decimen,
+    /// `0xD1 0x4C`.
+    Lucifer,
+}
+
+/// Route a frame. Unrecognised bytes go to Decimen, whose receiver rejects
+/// them as `Foreign`, silently.
+pub fn codec_of(frame: &[u8]) -> Codec {
+    if frame.len() >= 2 && frame[0] == 0xd1 && frame[1] == 0x4c {
+        Codec::Lucifer
+    } else {
+        Codec::Decimen
+    }
+}
+
+/// An event from either receiver.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum AnyEvent {
+    /// From the Decimen receiver.
+    Decimen(decimen::Event),
+    /// From the lucifer receiver.
+    Lucifer(lucifer::Event),
+}
+
+impl AnyEvent {
+    /// The verified file, if this event completed a transfer.
+    pub fn file(&self) -> Option<&File> {
+        match self {
+            Self::Decimen(decimen::Event::Completed(r)) => Some(&r.file),
+            Self::Lucifer(lucifer::Event::Completed(r)) => Some(&r.file),
+            _ => None,
+        }
+    }
+
+    /// A message the user should see, if any (rejections that speak, and
+    /// failed transfers).
+    pub fn message(&self) -> Option<String> {
+        match self {
+            Self::Decimen(decimen::Event::Rejected(r)) => r.message(),
+            Self::Lucifer(lucifer::Event::Rejected(r)) => r.message(),
+            Self::Decimen(decimen::Event::Failed { error, .. }) => {
+                Some(format!("Transfer failed: {error}"))
+            }
+            Self::Lucifer(lucifer::Event::Failed { error, .. }) => {
+                Some(format!("Transfer failed: {error}"))
+            }
+            _ => None,
+        }
+    }
+
+    /// `(useful frames, frames needed)` for an accepted frame.
+    pub fn progress(&self) -> Option<(u64, u64)> {
+        match self {
+            Self::Decimen(decimen::Event::Accepted { progress: p, .. }) => {
+                Some((p.useful_frames(), u64::from(p.k)))
+            }
+            Self::Lucifer(lucifer::Event::Accepted { progress: p, .. }) => {
+                Some((p.useful_frames(), u64::from(p.symbols_needed)))
+            }
+            _ => None,
+        }
+    }
+}
+
+/// Receiver side: a Decimen receiver and a lucifer receiver behind one door.
+#[derive(Debug, Default)]
+pub struct Scanner {
+    decimen: decimen::Receiver,
+    lucifer: lucifer::Receiver,
+}
+
+impl Scanner {
+    /// A scanner with default receiver limits.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Feed one decoded QR payload.
+    pub fn receive(&mut self, frame: &[u8]) -> AnyEvent {
+        match codec_of(frame) {
+            Codec::Decimen => AnyEvent::Decimen(self.decimen.receive(frame)),
+            Codec::Lucifer => AnyEvent::Lucifer(self.lucifer.receive(frame)),
+        }
+    }
+
+    /// Find and decode every QR code in a greyscale image, and feed each one.
+    pub fn scan(&mut self, width: usize, height: usize, luma: &[u8]) -> Vec<AnyEvent> {
+        scan(width, height, luma)
+            .iter()
+            .map(|f| self.receive(f))
+            .collect()
+    }
+
+    /// [`Self::scan`] for a [`GrayImage`].
+    pub fn scan_image(&mut self, img: &GrayImage) -> Vec<AnyEvent> {
+        self.scan(img.width, img.height, &img.pixels)
+    }
+}
+
+impl<T: FrameSource + ?Sized> FrameSource for &T {
+    fn frame_len(&self) -> usize {
+        (**self).frame_len()
+    }
+    fn write_frame(&self, seq: u32, out: &mut [u8]) -> usize {
+        (**self).write_frame(seq, out)
+    }
+}

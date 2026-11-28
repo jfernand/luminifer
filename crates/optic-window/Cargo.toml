@@ -1,0 +1,13 @@
+[package]
+name = "optic-window"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Live display adapter for optic: shows a decimen or lucifer stream as QR codes in a window"
+keywords = ["qr", "winit", "decimen", "lucifer", "air-gap"]
+categories = ["gui", "multimedia::images"]
+
+[dependencies]
+optic.workspace = true
+winit.workspace = true
+softbuffer.workspace = true

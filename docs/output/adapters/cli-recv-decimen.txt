@@ -1,0 +1,3 @@
+received after 9 images, 33 codes
+wrote $TMP/out-decimen/blob.bin (50000 bytes, application/octet-stream, SHA-256 verified)
+identical: yes

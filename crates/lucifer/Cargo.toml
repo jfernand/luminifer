@@ -1,0 +1,17 @@
+[package]
+name = "lucifer"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Sans-io codec for Decimen-style optical transfer using RaptorQ (RFC 6330) instead of LT codes"
+keywords = ["qr", "raptorq", "fountain-code", "sans-io", "air-gap"]
+categories = ["encoding", "no-std"]
+
+[features]
+default = ["std"]
+# Enables raptorq's runtime SIMD detection (AVX2/SSSE3/GFNI/NEON); much faster.
+std = ["raptorq/std"]
+
+[dependencies]
+decimen.workspace = true
+raptorq.workspace = true

@@ -1,0 +1,30 @@
+# decimen workspace
+
+Sans-io Rust codecs for moving a file over a screen-to-camera link as animated QR codes.
+
+| crate | erasure code | wire format |
+|---|---|---|
+| [`decimen`](crates/decimen) | systematic LT carousel | [Decimen Optical Transfer](https://github.com/bashalarmistalt/decimen-optical-transfer) wire v3, byte-compatible with upstream |
+| [`lucifer`](crates/lucifer) | RaptorQ (RFC 6330) | own v1 header (`0xD1 0x4C`), same container and verification |
+
+Both codecs are `#![no_std]` + `alloc` and `#![forbid(unsafe_code)]`: no camera, screen, clock or RNG inside.
+
+Adapters, for either codec:
+
+| crate | tool | what it does |
+|---|---|---|
+| [`optic`](crates/optic) | `optic send` / `optic recv` | frames ↔ QR symbols ↔ greyscale images; a `Scanner` that routes Decimen and lucifer frames by magic |
+| [`optic-window`](crates/optic-window) | `optic-show FILE` | live window (winit + softbuffer), paced by a timer; Space pause, F fullscreen, Esc quit |
+| [`optic-movie`](crates/optic-movie) | `optic-movie encode` / `decode` | APNG natively; MP4/MOV/MKV (H.264) and WebM (VP9) through `ffmpeg` |
+
+```sh
+cargo run --release -p optic-window --bin optic-show -- --codec lucifer --codes 4 FILE
+cargo run --release -p optic-movie -- encode --codec lucifer FILE out.mp4
+cargo run --release -p optic-movie -- decode out.mp4
+```
+
+The technical report, ISSS-TR-0507, is in [`docs/`](docs): `typst compile docs/decimen.typ`.
+Its outputs are recorded by `docs/record.sh`, and its listings and quotes are checked by
+`docs/tools/check-snippets.py` and `docs/tools/check-quotes.py`.
+
+License: undecided. Upstream is AGPL-3.0-or-later, and `decimen` closely follows it; see the report's Appendix B.

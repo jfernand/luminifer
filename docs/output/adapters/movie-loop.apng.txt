@@ -1,0 +1,4 @@
+lucifer: Kt = 18, Z = 1, session 0x1570
+wrote $TMP/loop.apng: 8 frames of 1480x1480 at 15 fps (0.5 s, 406965 bytes, 32 QR codes of 2953 bytes)
+received after 5 movie frames
+wrote $TMP/m-loop.apng/blob.bin (50000 bytes, application/octet-stream, SHA-256 verified)

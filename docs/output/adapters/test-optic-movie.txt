@@ -1,0 +1,12 @@
+$ cargo test --release -p optic-movie -- --test-threads=1
+     Running unittests src/lib.rs (/data/cargo-build/release/build/optic-movie/6eb282e7b02f05de/out/optic_movie-6eb282e7b02f05de)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/bin/optic-movie.rs (/data/cargo-build/release/build/optic-movie/5cc95906e03e0620/out/optic_movie-5cc95906e03e0620)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/roundtrip.rs (/data/cargo-build/release/build/optic-movie/b7f0e1b84aa90626/out/roundtrip-b7f0e1b84aa90626)
+test apng_both_codecs ... ok
+test h264_lossy_and_lossless ... ok
+test vp9 ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.54s
+   Doc-tests optic_movie
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

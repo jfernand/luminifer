@@ -1,0 +1,13 @@
+[package]
+name = "decimen"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Sans-io codec for the Decimen optical transfer wire format (fountain-coded QR frames)"
+keywords = ["qr", "fountain-code", "luby-transform", "sans-io", "air-gap"]
+categories = ["encoding", "no-std"]
+
+[dependencies]
+crc32fast.workspace = true
+miniz_oxide.workspace = true
+sha2.workspace = true

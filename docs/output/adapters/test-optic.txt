@@ -1,0 +1,18 @@
+$ cargo test --release -p optic -- --test-threads=1
+     Running unittests src/lib.rs (/data/cargo-build/release/build/optic/7788eb04e1c87bab/out/optic-7788eb04e1c87bab)
+test qr::tests::pinned_and_best_masks_both_encode ... ok
+test qr::tests::version_40_at_l_holds_exactly_decimen_default_frame ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/bin/optic.rs (/data/cargo-build/release/build/optic/fafc823ee8abe69d/out/optic-fafc823ee8abe69d)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/loopback.rs (/data/cargo-build/release/build/optic/44cefb0a1017fbaa/out/loopback-44cefb0a1017fbaa)
+test best_mask_and_binary_that_looks_like_kanji ... ok
+test decimen_at_version_40 ... ok
+test every_code_in_a_2x2_version_40_grid_decodes ... ok
+test lucifer_grid_of_four_with_dropped_images ... ok
+test mixed_codecs_and_foreign_codes_in_one_scanner ... ok
+test survives_a_degraded_capture ... ok
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.32s
+   Doc-tests optic
+test crates/optic/src/lib.rs - (line 15) ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s

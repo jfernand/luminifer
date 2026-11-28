@@ -1,0 +1,24 @@
+[package]
+name = "optic"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "QR adapter for the decimen and lucifer codecs: frames to QR images and back"
+keywords = ["qr", "decimen", "lucifer", "air-gap", "optical"]
+categories = ["encoding", "multimedia::images"]
+
+[features]
+default = ["image"]
+# PNG/image-crate conversions, and the `optic` command-line tool.
+image = ["dep:image"]
+
+[dependencies]
+decimen.workspace = true
+lucifer.workspace = true
+qrcode.workspace = true
+rqrr.workspace = true
+image = { workspace = true, optional = true }
+
+[[bin]]
+name = "optic"
+required-features = ["image"]

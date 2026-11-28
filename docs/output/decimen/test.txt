@@ -1,0 +1,40 @@
+$ cargo test --release -p decimen -- --test-threads=1
+     Running unittests src/lib.rs (/data/cargo-build/release/build/decimen/a0beba868256ae7b/out/decimen-a0beba868256ae7b)
+test container::tests::compressible_files_use_gzip ... ok
+test container::tests::gzip_output_is_bounded_by_declared_size ... ok
+test container::tests::malformed_containers_are_rejected ... ok
+test container::tests::metadata_and_bytes_survive ... ok
+test container::tests::names_are_sanitised ... ok
+test container::tests::precompressed_types ... ok
+test container::tests::sha256_rejects_changed_bytes ... ok
+test container::tests::snippets ... ok
+test fountain::tests::composition_is_systematic_then_mid_degree ... ok
+test fountain::tests::encoded_stream_matches_upstream_fingerprints ... ok
+test fountain::tests::frames_decode_in_any_order ... ok
+test fountain::tests::geometry_is_checked ... ok
+test fountain::tests::loss_costs_time_not_correctness ... ok
+test fountain::tests::one_clean_sweep_has_zero_overhead ... ok
+test fountain::tests::payloads_survive_exactly ... ok
+test fountain::tests::redundant_and_duplicate_accounting ... ok
+test frame::tests::a_stray_d1_never_produces_version_advice ... ok
+test frame::tests::canonical_frame_is_byte_exact ... ok
+test frame::tests::classification_vectors ... ok
+test frame::tests::ignorable_flags_ride_through ... ok
+test frame::tests::self_consistency ... ok
+test frame::tests::stream_identity ... ok
+test hash::tests::fnv1a_reference_values ... ok
+test receiver::tests::hostile_geometry_is_refused_before_allocating ... ok
+test receiver::tests::ignorable_flag_flip_keeps_the_stream ... ok
+test receiver::tests::rejections_and_corruption ... ok
+test receiver::tests::restart_switches_streams_and_finished_streams_stay_quiet ... ok
+test sender::tests::capacity_and_frame_size_errors ... ok
+test sender::tests::frames_fill_their_budget_and_parse ... ok
+test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+     Running tests/conformance.rs (/data/cargo-build/release/build/decimen/e5556b7c9c598fb1/out/conformance-e5556b7c9c598fb1)
+test decodes_typescript_gzip_stream_with_loss ... ok
+test decodes_typescript_snippet ... ok
+test upstream_transfer_conformance ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+   Doc-tests decimen
+test crates/decimen/src/lib.rs - (line 25) ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

@@ -1,0 +1,15 @@
+[package]
+name = "optic-movie"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Movie adapter for optic: a decimen or lucifer stream as APNG, MP4, MKV or WebM, and back"
+keywords = ["qr", "apng", "ffmpeg", "decimen", "lucifer"]
+categories = ["encoding", "multimedia::video"]
+
+[dependencies]
+decimen.workspace = true
+lucifer.workspace = true
+optic.workspace = true
+png.workspace = true
+image.workspace = true

@@ -1,0 +1,2 @@
+$ node --import /tmp/claude-1000/-data-RustroverProjects-decimen/63217566-ce5d-4694-8f1f-842d70d35e4a/scratchpad/tools/node_modules/tsx/dist/esm/index.mjs /home/javier/RustroverProjects/decimen/docs/tools/ts-decode.mts $UPSTREAM /tmp/tmp.yb7wOFsY6r/rust.frames
+from-rust.txt text/plain gzip 43890 sha ok: true
