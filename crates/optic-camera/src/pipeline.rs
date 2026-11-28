@@ -17,6 +17,8 @@ use std::time::{Duration, Instant};
 
 use optic::{AnyEvent, BlockMap, Detection, GrayImage, Scanner};
 
+use crate::meter::{Meter, frame_mean, meter};
+
 /// A source of camera frames.
 pub trait Capture: Send {
     /// The next frame. `Ok(None)` is a frame that couldn't be converted (a
@@ -58,6 +60,10 @@ pub struct Update {
     pub image: Arc<GrayImage>,
     /// The codes found in it.
     pub detections: Vec<Detection>,
+    /// Photometry of each code, in the same order as `detections`.
+    pub meters: Vec<Meter>,
+    /// Mean level of the whole frame, 0–255.
+    pub frame_mean: f32,
     /// Receiver events, one per decoded code.
     pub events: Vec<AnyEvent>,
     /// Which blocks of the file are in, for the stream that last accepted a
@@ -94,6 +100,15 @@ pub enum Outcome {
     Stopped(Stats),
 }
 
+/// What a scan worker hands back.
+struct Scanned {
+    img: Arc<GrayImage>,
+    found: Vec<Detection>,
+    meters: Vec<Meter>,
+    mean: f32,
+    scan_time: Duration,
+}
+
 struct Slot {
     frame: Mutex<Option<Arc<GrayImage>>>,
     ready: Condvar,
@@ -114,7 +129,7 @@ pub fn run(
         ready: Condvar::new(),
     });
     let (captured, skipped) = (Arc::new(AtomicU64::new(0)), Arc::new(AtomicU64::new(0)));
-    let (results_tx, results) = mpsc::channel::<(Arc<GrayImage>, Vec<Detection>, Duration)>();
+    let (results_tx, results) = mpsc::channel::<Scanned>();
 
     let capture_thread = {
         let (stop, slot, captured, skipped) = (
@@ -158,7 +173,19 @@ pub fn run(
                     };
                     let t = Instant::now();
                     let found = optic::detect(img.width, img.height, &img.pixels);
-                    if tx.send((img, found, t.elapsed())).is_err() {
+                    let scan_time = t.elapsed();
+                    let meters = found.iter().map(|d| meter(&img, d)).collect();
+                    let mean = frame_mean(&img);
+                    if tx
+                        .send(Scanned {
+                            found,
+                            meters,
+                            mean,
+                            scan_time,
+                            img,
+                        })
+                        .is_err()
+                    {
                         return;
                     }
                 }
@@ -172,8 +199,13 @@ pub fn run(
         if options.timeout.is_some_and(|t| start.elapsed() >= t) {
             break Outcome::Stopped(stats);
         }
-        let (image, detections, scan_time) = match results.recv_timeout(Duration::from_millis(200))
-        {
+        let Scanned {
+            img: image,
+            found: detections,
+            meters,
+            mean: frame_mean,
+            scan_time,
+        } = match results.recv_timeout(Duration::from_millis(200)) {
             Ok(r) => r,
             Err(RecvTimeoutError::Timeout) if !capture_thread.is_finished() => continue,
             Err(_) => break Outcome::Stopped(stats),
@@ -196,6 +228,8 @@ pub fn run(
         let update = Update {
             image,
             detections,
+            meters,
+            frame_mean,
             events,
             blocks,
             stats,

@@ -184,6 +184,27 @@ impl AnyEvent {
         }
     }
 
+    /// Length in bytes of the container being transferred (the file after
+    /// packing), for an accepted or completing frame. With
+    /// [`Self::progress`], this turns frames into bytes.
+    pub fn stream_bytes(&self) -> Option<u64> {
+        match self {
+            Self::Decimen(decimen::Event::Accepted { progress: p, .. }) => {
+                Some(u64::from(p.stream.total_len))
+            }
+            Self::Decimen(decimen::Event::Completed(r)) => {
+                Some(u64::from(r.progress.stream.total_len))
+            }
+            Self::Lucifer(lucifer::Event::Accepted { progress: p, .. }) => {
+                Some(u64::from(p.stream.geometry.transfer_length))
+            }
+            Self::Lucifer(lucifer::Event::Completed(r)) => {
+                Some(u64::from(r.progress.stream.geometry.transfer_length))
+            }
+            _ => None,
+        }
+    }
+
     /// `(useful frames, frames needed)` for an accepted frame, or for the
     /// frame that completed the transfer.
     pub fn progress(&self) -> Option<(u64, u64)> {

@@ -14,8 +14,11 @@
 //! reliable at 720p; send with `--frame-bytes 500` to `1000` instead.
 
 pub mod convert;
+pub mod meter;
 pub mod overlay;
 pub mod pipeline;
+pub mod snitch;
+pub mod text;
 #[cfg(target_os = "linux")]
 pub mod v4l2;
 

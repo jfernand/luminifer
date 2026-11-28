@@ -4,6 +4,9 @@
 
 use optic::{BlockMap, BlockState, Detection, GrayImage};
 
+use crate::meter::Meter;
+use crate::text::Typeface;
+
 const GREEN: u32 = 0x0030_e060;
 const RED: u32 = 0x00f0_4030;
 const AMBER: u32 = 0x00f5_b800;
@@ -87,11 +90,14 @@ const RECOVERED: u32 = 0x0040_90ff;
 pub fn compose(
     img: &GrayImage,
     detections: &[Detection],
+    meters: &[Meter],
     progress: Option<(u64, u64)>,
     blocks: Option<&BlockMap>,
+    fonts: &Typeface,
 ) -> (usize, usize, Vec<u32>) {
-    let left = draw(img, detections, progress);
+    let mut left = draw(img, detections, progress);
     let (w, h) = (img.width, img.height);
+    label_meters(&mut left, w, h, detections, meters, fonts);
     let pw = h * 3 / 4;
     let cw = w + pw;
     let mut px = vec![PANEL; cw * h];
@@ -130,6 +136,92 @@ fn grid(n: usize, w: usize, h: usize) -> (usize, usize) {
             return (side.max(1), cols);
         }
         side -= 1;
+    }
+}
+
+/// Add a status strip under a canvas: `lines` in the body font (monospace,
+/// so fixed-width fields stay put as values change). Returns the taller
+/// canvas.
+pub fn with_status(
+    w: usize,
+    h: usize,
+    mut px: Vec<u32>,
+    lines: &[String],
+    fonts: &Typeface,
+) -> (usize, usize, Vec<u32>) {
+    // As large as fits the width, but no larger than a comfortable 1/30 of the height.
+    let mut size = (h as f32 / 30.0).max(11.0);
+    while size > 9.0
+        && lines
+            .iter()
+            .any(|l| fonts.measure(l, size, false) > w as f32 * 0.97)
+    {
+        size -= 0.5;
+    }
+    let line_h = size * 1.45;
+    let pad = size * 0.6;
+    let strip = (line_h * lines.len() as f32 + 2.0 * pad).ceil() as usize;
+    px.resize(w * (h + strip), 0x0012_1212);
+    let h2 = h + strip;
+    for (i, line) in lines.iter().enumerate() {
+        let baseline = h as f32 + pad + line_h * (i as f32 + 1.0) - size * 0.4;
+        let color = if i == 0 { AMBER } else { TEXT };
+        fonts.draw(&mut px, w, h2, pad, baseline, size, color, line, false);
+    }
+    (w, h2, px)
+}
+
+/// The camera frame with codes outlined and their meters labelled, without
+/// the progress bar or block map: what the frame snitch saves.
+pub fn annotate(
+    img: &GrayImage,
+    detections: &[Detection],
+    meters: &[Meter],
+    fonts: &Typeface,
+) -> Vec<u32> {
+    let mut px = draw(img, detections, None);
+    label_meters(&mut px, img.width, img.height, detections, meters, fonts);
+    px
+}
+
+/// Above each code, its meter: dark and light levels, and how much of it is
+/// clipped to white. Amber when more than 5% is clipped or crushed.
+fn label_meters(
+    px: &mut [u32],
+    w: usize,
+    h: usize,
+    detections: &[Detection],
+    meters: &[Meter],
+    fonts: &Typeface,
+) {
+    let size = (h as f32 / 36.0).max(11.0);
+    for (d, m) in detections.iter().zip(meters) {
+        let x = d.corners.iter().map(|c| c.0).min().unwrap_or(0).max(0) as f32;
+        let top = d.corners.iter().map(|c| c.1).min().unwrap_or(0) as f32;
+        let y = (top - size * 0.5).max(size * 1.2);
+        let s = format!(
+            "dark {:.0}  light {:.0}  clip {:.0}%  crush {:.0}%",
+            m.dark,
+            m.light,
+            m.clipped * 100.0,
+            m.crushed * 100.0
+        );
+        let warn = m.clipped > 0.05 || m.crushed > 0.05;
+        let color = if warn {
+            AMBER
+        } else if d.payload.is_some() {
+            GREEN
+        } else {
+            RED
+        };
+        let tw = fonts.measure(&s, size, false);
+        let (bx0, by0) = (x.max(0.0) as usize, (y - size * 1.1).max(0.0) as usize);
+        for yy in by0..((y + size * 0.35) as usize).min(h) {
+            for xx in bx0..((x + tw + size * 0.4) as usize).min(w) {
+                px[yy * w + xx] = 0x0010_1010;
+            }
+        }
+        fonts.draw(px, w, h, x + size * 0.2, y, size, color, &s, false);
     }
 }
 
@@ -185,31 +277,68 @@ pub fn text(
 }
 
 /// A card over a dimmed frame: `lines` of `(text, colour)`, centred on the
-/// canvas, in a scale that fits.
-pub fn card(w: usize, h: usize, mut px: Vec<u32>, lines: &[(String, u32)]) -> Vec<u32> {
+/// canvas, sized to fit. The first line is a heading.
+pub fn card(
+    w: usize,
+    h: usize,
+    mut px: Vec<u32>,
+    lines: &[(String, u32)],
+    fonts: &crate::text::Typeface,
+) -> Vec<u32> {
     for p in &mut px {
         let (r, g, b) = (*p >> 16 & 0xff, *p >> 8 & 0xff, *p & 0xff);
         *p = ((r / 4) << 16) | ((g / 4) << 8) | (b / 4);
     }
-    let longest = lines
-        .iter()
-        .map(|(s, _)| s.chars().count())
-        .max()
-        .unwrap_or(1)
-        .max(1);
-    let scale = ((w * 9 / 10) / (longest * 8))
-        .min((h * 8 / 10) / (lines.len().max(1) * 12))
-        .clamp(1, 4);
-    let (lh, tw) = (12 * scale, longest * 8 * scale);
-    let (x0, y0) = ((w - tw.min(w)) / 2, (h - (lh * lines.len()).min(h)) / 2);
-    let pad = 4 * scale;
-    for y in y0.saturating_sub(pad)..(y0 + lh * lines.len() + pad).min(h) {
-        for x in x0.saturating_sub(pad)..(x0 + tw + pad).min(w) {
-            px[y * w + x] = 0x0010_1010;
+    if lines.is_empty() {
+        return px;
+    }
+    // Size the text so the widest line fills at most 80% of the width and
+    // all lines at most 80% of the height.
+    let heading_scale = 1.4;
+    let line_height = 1.5;
+    let widest = |size: f32| {
+        lines
+            .iter()
+            .enumerate()
+            .map(|(i, (s, _))| {
+                let hd = i == 0;
+                fonts.measure(s, if hd { size * heading_scale } else { size }, hd)
+            })
+            .fold(0.0, f32::max)
+    };
+    let tall = |size: f32| size * line_height * (lines.len() as f32 - 1.0 + heading_scale);
+    let mut size = 40.0;
+    while size > 9.0 && (widest(size) > w as f32 * 0.8 || tall(size) > h as f32 * 0.8) {
+        size -= 1.0;
+    }
+    let (tw, th) = (widest(size), tall(size));
+    let (x0, y0) = ((w as f32 - tw) / 2.0, (h as f32 - th) / 2.0);
+    let pad = size * 1.2;
+    let (bx0, by0) = ((x0 - pad).max(0.0) as usize, (y0 - pad).max(0.0) as usize);
+    let (bx1, by1) = (
+        ((x0 + tw + pad) as usize).min(w),
+        ((y0 + th + pad) as usize).min(h),
+    );
+    for y in by0..by1 {
+        for x in bx0..bx1 {
+            px[y * w + x] = 0x0012_1212;
         }
     }
+    // An amber rule under the heading, as in the report's style.
+    let mut y = y0;
     for (i, (s, color)) in lines.iter().enumerate() {
-        text(&mut px, w, h, x0, y0 + i * lh, scale, *color, s);
+        let hd = i == 0;
+        let sz = if hd { size * heading_scale } else { size };
+        y += sz * line_height;
+        fonts.draw(&mut px, w, h, x0, y - sz * 0.45, sz, *color, s, hd);
+        if hd {
+            let ry = (y - sz * 0.15) as usize;
+            for yy in ry..(ry + (size / 8.0).max(2.0) as usize).min(h) {
+                for x in x0 as usize..((x0 + tw) as usize).min(w) {
+                    px[yy * w + x] = AMBER;
+                }
+            }
+        }
     }
     px
 }
@@ -237,7 +366,13 @@ mod tests {
         text(&mut px, w, h, 0, 0, 1, 7, "HI");
         assert!(px.contains(&7));
         text(&mut px, w, h, 35, 5, 3, 9, "clipped"); // must not panic
-        let out = card(w, h, vec![0x00ff_ffff; w * h], &[("ok".into(), 5)]);
+        let out = card(
+            w,
+            h,
+            vec![0x00ff_ffff; w * h],
+            &[("ok".into(), 5)],
+            &crate::text::Typeface::bitmap(),
+        );
         assert!(out.contains(&5) && out.iter().all(|&p| p != 0x00ff_ffff));
     }
 }

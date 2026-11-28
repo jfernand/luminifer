@@ -1,6 +1,6 @@
 //! `optic-cam`: receive a file through the camera, with a live preview.
 
-use std::io::IsTerminal;
+use std::io::{IsTerminal, Write};
 use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -10,6 +10,8 @@ use std::time::Duration;
 
 use optic::Scanner;
 use optic::args::Args;
+use optic_camera::snitch::{Snitch, SnitchConfig};
+use optic_camera::text::Typeface;
 use optic_camera::v4l2::{CameraConfig, PixelFormat, V4l2Camera};
 use optic_camera::{Options, Outcome, Update, overlay, run};
 use optic_window::{ViewEnd, ViewFrame, view};
@@ -25,6 +27,15 @@ usage: optic-cam [options]          receive a decimen or lucifer stream through 
     --seconds N                     give up after N seconds
     --snapshot FILE.png             save the last camera frame on exit (for aiming problems)
     --no-preview                    no window; status on stderr only
+    --control NAME=VALUE            set a camera control for this run (repeatable; restored
+                                    on exit), e.g. --control gamma=4
+    --list-controls                 list the camera's controls and exit
+    --log FILE.csv                  one row per scanned frame: levels, codes, progress, rate
+    --save-frames DIR               the frame snitch: save frames where a code didn't decode,
+                                    where codes stopped being found, and a baseline (raw and
+                                    marked PNGs, listed in DIR/index.csv)
+    --save-every SECS               baseline interval for --save-frames (default 1)
+    --save-max N                    stop saving after N frames (default 300)
 Codes outlined green decoded, red were found but didn't. The panel on the right maps the
 file's blocks: green arrived directly, blue recovered from repair frames, grey missing.
 Esc or Q closes the preview while receiving. When the transfer ends, the window shows its
@@ -51,7 +62,18 @@ struct Status {
     blocks: Option<optic::BlockMap>,
     /// When the first code was read, from the start.
     first_code: Option<Duration>,
+    /// Container bytes per useful frame.
+    bytes_per_frame: f64,
+    /// `(elapsed, useful frames)` samples for the current rate.
+    samples: std::collections::VecDeque<(Duration, u64)>,
+    /// Current rate, file bytes per second over [`RATE_WINDOW`].
+    rate: f64,
+    /// Highest current rate seen.
+    peak: f64,
 }
+
+/// The window over which the current rate is measured.
+const RATE_WINDOW: Duration = Duration::from_secs(3);
 
 impl Status {
     fn absorb(&mut self, u: &Update) {
@@ -62,7 +84,15 @@ impl Status {
             self.blocks.clone_from(&u.blocks);
         }
         for e in &u.events {
+            if let (Some((_, need)), Some(bytes)) = (e.progress(), e.stream_bytes()) {
+                if need > 0 {
+                    self.bytes_per_frame = bytes as f64 / need as f64;
+                }
+            }
             if let Some(p) = e.progress() {
+                if self.progress.is_some_and(|(_, n)| n != p.1) {
+                    self.samples.clear(); // a new stream
+                }
                 self.progress = Some(p);
                 self.codec = match e {
                     optic::AnyEvent::Decimen(_) => "decimen",
@@ -77,27 +107,69 @@ impl Status {
                 self.last_message = Some(m);
             }
         }
+        if let Some((have, _)) = self.progress {
+            self.samples.push_back((u.stats.elapsed, have));
+        }
+        while self
+            .samples
+            .front()
+            .is_some_and(|(t, _)| u.stats.elapsed.saturating_sub(*t) > RATE_WINDOW)
+        {
+            self.samples.pop_front();
+        }
+        self.rate = self.measure(u.stats.elapsed);
+        self.peak = self.peak.max(self.rate);
     }
 
-    fn line(&self, u: &Update) -> String {
+    /// File bytes per second over the samples in the window.
+    fn measure(&self, now: Duration) -> f64 {
+        let (Some((t0, f0)), Some((have, _))) = (self.samples.front(), self.progress) else {
+            return 0.0;
+        };
+        let dt = now.saturating_sub(*t0).as_secs_f64();
+        if dt < 0.5 {
+            return 0.0;
+        }
+        (have.saturating_sub(*f0)) as f64 * self.bytes_per_frame / dt
+    }
+
+    /// The status, as lines with every number in a fixed-width field: drawn
+    /// in a monospace font under the preview, so nothing moves as values change.
+    fn lines(&self, u: &Update) -> [String; 3] {
         let s = &u.stats;
-        let prog = self
-            .progress
-            .map_or("waiting for codes".to_string(), |(have, need)| {
-                format!("{}/{need} frames ({})", have.min(need), self.codec)
-            });
-        let map = u.blocks.as_ref().map_or(String::new(), |m| {
-            let (got, rec, miss) = m.counts();
-            let repair = m.repair.map_or(String::new(), |r| format!(", {r} repair"));
-            format!(" · blocks: {got} received, {rec} recovered, {miss} missing{repair}")
+        let (have, need) = self.progress.unwrap_or((0, 0));
+        let codec = if self.codec.is_empty() {
+            "waiting"
+        } else {
+            self.codec
+        };
+        let (got, rec, miss, rep) = u.blocks.as_ref().map_or((0, 0, 0, 0), |m| {
+            let (g, r, x) = m.counts();
+            (g, r, x, m.repair.unwrap_or(0))
         });
-        format!(
-            "camera {:.1} fps · scan {:.1} fps ({} ms) · {} codes · {prog}{map}",
-            s.capture_fps(),
-            s.scan_fps(),
-            s.scan_time.as_millis(),
-            s.codes
-        )
+        let known = got + rec;
+        let total = got + rec + miss;
+        [
+            format!(
+                "{codec:<7}  symbols {:>6}/{:<6}  blocks known {:>6}/{:<6}  {:>6.1} KB/s now",
+                have.min(need),
+                need,
+                known,
+                total,
+                self.rate / 1024.0
+            ),
+            format!(
+                "blocks   {got:>6} received  {rec:>6} recovered  {miss:>6} missing  {rep:>6} repair"
+            ),
+            format!(
+                "camera {:>5.1} fps  scan {:>5.1} fps {:>4} ms  level {:>3.0}  codes {:>7}",
+                s.capture_fps(),
+                s.scan_fps(),
+                s.scan_time.as_millis(),
+                u.frame_mean,
+                s.codes
+            ),
+        ]
     }
 }
 
@@ -105,7 +177,20 @@ fn cli(args: &[String]) -> Result<(), String> {
     let o = Args::parse(
         args,
         &[
-            "device", "width", "height", "format", "fps", "workers", "out", "seconds", "snapshot",
+            "device",
+            "width",
+            "height",
+            "format",
+            "fps",
+            "workers",
+            "out",
+            "seconds",
+            "snapshot",
+            "control",
+            "log",
+            "save-frames",
+            "save-every",
+            "save-max",
         ],
     )?;
     if !o.rest.is_empty() {
@@ -132,8 +217,53 @@ fn cli(args: &[String]) -> Result<(), String> {
     let out = PathBuf::from(o.value("out").unwrap_or("."));
     let snapshot = o.value("snapshot").map(PathBuf::from);
 
-    let camera =
+    let mut camera =
         V4l2Camera::open(&config).map_err(|e| format!("{}: {e}", config.device.display()))?;
+    if o.has("list-controls") {
+        for c in camera.controls().map_err(|e| format!("controls: {e}"))? {
+            let menu = c
+                .menu
+                .iter()
+                .map(|(i, m)| format!("{i}={m}"))
+                .collect::<Vec<_>>()
+                .join(", ");
+            let value = c.value.map_or("?".to_string(), |v| v.to_string());
+            println!(
+                "{:<30} {:>6}   range {}..={}, default {}  {menu}",
+                c.key, value, c.min, c.max, c.default
+            );
+        }
+        return Ok(());
+    }
+    for spec in o.values("control") {
+        let (key, value) = spec
+            .rsplit_once('=')
+            .ok_or(format!("--control {spec}: expected NAME=VALUE"))?;
+        let value: i64 = value
+            .trim()
+            .parse()
+            .map_err(|_| format!("--control {spec}: not a number"))?;
+        camera
+            .set_control(key.trim(), value)
+            .map_err(|e| format!("--control {spec}: {e}"))?;
+        eprintln!("set {} = {value} (restored on exit)", key.trim());
+    }
+    let mut log = match o.value("log") {
+        Some(path) => Some(Log::create(Path::new(path))?),
+        None => None,
+    };
+    let snitch_dir = o.value("save-frames").map(PathBuf::from);
+    let mut snitch = match &snitch_dir {
+        Some(dir) => {
+            let config = SnitchConfig {
+                every: Duration::from_secs_f64(o.parsed("save-every", 1.0)?),
+                max_frames: o.parsed("save-max", 300)?,
+                ..SnitchConfig::default()
+            };
+            Some(Snitch::new(dir, config).map_err(|e| format!("{}: {e}", dir.display()))?)
+        }
+        None => None,
+    };
     eprintln!(
         "{}: {} ({}), {} scan workers",
         config.device.display(),
@@ -148,11 +278,18 @@ fn cli(args: &[String]) -> Result<(), String> {
         let last = last.clone();
         let outcome = run(Box::new(camera), &mut Scanner::new(), options, |u| {
             status.absorb(u);
-            eprint!("\r{}   ", status.line(u));
+            if let Some(log) = &mut log {
+                log.row(u, &status);
+            }
+            if let Some(s) = &mut snitch {
+                s.consider(u);
+            }
+            eprint!("\r{}   ", status.lines(u).join(" | "));
             *last.lock().unwrap() = Some(u.image.clone());
             ControlFlow::Continue(())
         });
         eprintln!();
+        finish_snitch(snitch.take(), snitch_dir.as_deref());
         finish(outcome.map_err(|e| format!("camera: {e}"))?, &status, &out)
     } else {
         // The window must own the main thread; the pipeline runs beside it.
@@ -163,21 +300,41 @@ fn cli(args: &[String]) -> Result<(), String> {
             std::thread::spawn(move || -> Result<Report, String> {
                 let mut status = Status::default();
                 let mut shown = None;
+                let fonts = Typeface::system();
                 let outcome = run(Box::new(camera), &mut Scanner::new(), options, |u| {
                     status.absorb(u);
-                    let title = status.line(u);
+                    if let Some(log) = &mut log {
+                        log.row(u, &status);
+                    }
+                    if let Some(s) = &mut snitch {
+                        s.consider(u);
+                    }
+                    let stats = status.lines(u);
+                    let title = match status.progress {
+                        Some((have, need)) if need > 0 => {
+                            format!(
+                                "optic-cam — {}% of {need} symbols",
+                                100 * have.min(need) / need
+                            )
+                        }
+                        _ => "optic-cam — waiting for codes".to_string(),
+                    };
                     let (width, height, pixels) = overlay::compose(
                         &u.image,
                         &u.detections,
+                        &u.meters,
                         status.progress,
                         u.blocks.as_ref(),
+                        &fonts,
                     );
+                    let (width, height, pixels) =
+                        overlay::with_status(width, height, pixels, &stats, &fonts);
                     shown = Some((width, height, pixels.clone()));
                     let _ = tx.try_send(ViewFrame {
                         width,
                         height,
                         pixels,
-                        title: Some(format!("optic-cam — {title}")),
+                        title: Some(title),
                     });
                     *last.lock().unwrap() = Some(u.image.clone());
                     if closed.load(Ordering::Relaxed) {
@@ -188,13 +345,14 @@ fn cli(args: &[String]) -> Result<(), String> {
                 })
                 .map_err(|e| format!("camera: {e}"))?;
                 let report = finish(outcome, &status, &out);
+                finish_snitch(snitch.take(), snitch_dir.as_deref());
                 // The last preview, dimmed, with the stats over it. The window
                 // holds it until a key is pressed.
                 if let Some((width, height, pixels)) = shown {
                     let mut lines = report.lines.clone();
                     lines.push((String::new(), overlay::TEXT));
                     lines.push(("press any key to close".into(), overlay::HEADING));
-                    let pixels = overlay::card(width, height, pixels, &lines);
+                    let pixels = overlay::card(width, height, pixels, &lines, &fonts);
                     let title = if report.ok { "received" } else { "stopped" };
                     let _ = tx.send(ViewFrame {
                         width,
@@ -241,6 +399,76 @@ fn cli(args: &[String]) -> Result<(), String> {
     }
 }
 
+/// Wait for the snitch's writer and say what it saved.
+fn finish_snitch(snitch: Option<Snitch>, dir: Option<&Path>) {
+    let (Some(s), Some(dir)) = (snitch, dir) else {
+        return;
+    };
+    match s.finish() {
+        Ok((written, 0)) => eprintln!("saved {written} frames to {}", dir.display()),
+        Ok((written, dropped)) => {
+            eprintln!(
+                "saved {written} frames to {} ({dropped} skipped: the writer fell behind)",
+                dir.display()
+            )
+        }
+        Err(e) => eprintln!("frame snitch: {e}"),
+    }
+}
+
+/// `--log`: one CSV row per scanned frame, for studying exposure.
+struct Log {
+    out: std::io::BufWriter<std::fs::File>,
+}
+
+impl Log {
+    fn create(path: &Path) -> Result<Self, String> {
+        let file = std::fs::File::create(path).map_err(|e| format!("{}: {e}", path.display()))?;
+        let mut out = std::io::BufWriter::new(file);
+        writeln!(
+            out,
+            "t_s,frame_mean,codes_found,codes_decoded,dark,light,contrast,clipped_pct,crushed_pct,useful,needed,blocks_known,blocks,rate_kbs"
+        )
+        .map_err(|e| e.to_string())?;
+        Ok(Self { out })
+    }
+
+    /// The meter of the first decoded code in the frame, or else the first code.
+    fn row(&mut self, u: &Update, status: &Status) {
+        let decoded = u.detections.iter().filter(|d| d.payload.is_some()).count();
+        let pick = u
+            .detections
+            .iter()
+            .position(|d| d.payload.is_some())
+            .or((!u.meters.is_empty()).then_some(0));
+        let meter = pick
+            .and_then(|i| u.meters.get(i))
+            .map_or(",,,,".to_string(), |m| {
+                format!(
+                    "{:.1},{:.1},{:.1},{:.2},{:.2}",
+                    m.dark,
+                    m.light,
+                    m.contrast(),
+                    m.clipped * 100.0,
+                    m.crushed * 100.0
+                )
+            });
+        let (have, need) = status.progress.unwrap_or((0, 0));
+        let (known, blocks) = u.blocks.as_ref().map_or((0, 0), |m| {
+            let (g, r, x) = m.counts();
+            (g + r, g + r + x)
+        });
+        let _ = writeln!(
+            self.out,
+            "{:.3},{:.1},{},{decoded},{meter},{have},{need},{known},{blocks},{:.2}",
+            u.stats.elapsed.as_secs_f64(),
+            u.frame_mean,
+            u.detections.len(),
+            status.rate / 1024.0
+        );
+    }
+}
+
 /// How a run ended, as lines for the card and the terminal.
 struct Report {
     ok: bool,
@@ -264,7 +492,7 @@ fn finish(outcome: Outcome, status: &Status, out: &Path) -> Report {
                 .iter()
                 .map(|b| format!("{b:02x}"))
                 .collect();
-            lines.push(("TRANSFER COMPLETE".to_string(), overlay::GOOD));
+            lines.push(("Transfer complete".to_string(), overlay::GOOD));
             lines.push(t(file.name.clone()));
             lines.push(t(format!(
                 "{} bytes, {}",
@@ -293,7 +521,7 @@ fn finish(outcome: Outcome, status: &Status, out: &Path) -> Report {
                 }
             }
         }
-        None => lines.push(("STOPPED: no complete file".to_string(), overlay::BAD)),
+        None => lines.push(("Stopped: no complete file".to_string(), overlay::BAD)),
     }
     lines.push(t(String::new()));
     if let Some(map) = &status.blocks {
@@ -305,6 +533,11 @@ fn finish(outcome: Outcome, status: &Status, out: &Path) -> Report {
         lines.push(t(format!(
             "  {got} received, {rec} recovered, {miss} missing{repair}"
         )));
+        lines.push(t(format!(
+            "  {} of {} blocks known",
+            got + rec,
+            map.states.len()
+        )));
     }
     let secs = stats.elapsed.as_secs_f64();
     match (&file, status.first_code) {
@@ -313,9 +546,20 @@ fn finish(outcome: Outcome, status: &Status, out: &Path) -> Report {
             lines.push(t(format!(
                 "time: {secs:.1} s, {active:.1} s from the first code"
             )));
+            // The rate is in bytes sent (the packed, possibly gzipped
+            // container), so the average must be too; the file rate is what
+            // that comes to once unpacked.
+            let sent = status.bytes_per_frame * status.progress.map_or(0, |(_, need)| need) as f64;
             lines.push(t(format!(
-                "speed: {:.1} KB/s from the first code",
-                f.bytes.len() as f64 / 1024.0 / active
+                "speed: {:.1} KB/s sent on average, peak {:.1} KB/s",
+                sent / 1024.0 / active,
+                status.peak / 1024.0
+            )));
+            lines.push(t(format!(
+                "  {:.1} KB/s of file after unpacking ({} KB sent for {} KB)",
+                f.bytes.len() as f64 / 1024.0 / active,
+                (sent / 1024.0).round(),
+                (f.bytes.len() as f64 / 1024.0).round()
             )));
         }
         _ => lines.push(t(format!("time: {secs:.1} s"))),

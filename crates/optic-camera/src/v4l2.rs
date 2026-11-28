@@ -64,7 +64,10 @@ impl Default for CameraConfig {
 pub struct V4l2Camera {
     // Field order matters: the stream must stop before the device closes.
     stream: Stream<'static>,
-    _device: Device,
+    device: Device,
+    /// Controls changed through [`V4l2Camera::set_control`], with their
+    /// original values, restored on drop.
+    changed: Vec<(u32, v4l::control::Value)>,
     fourcc: FourCC,
     width: usize,
     height: usize,
@@ -99,7 +102,8 @@ impl V4l2Camera {
         let stream = Stream::with_buffers(&device, Type::VideoCapture, 4)?;
         Ok(Self {
             stream,
-            _device: device,
+            device,
+            changed: Vec::new(),
             fourcc: fmt.fourcc,
             width: fmt.width as usize,
             height: fmt.height as usize,
@@ -111,6 +115,114 @@ impl V4l2Camera {
     /// Negotiated size and format, e.g. `1280x720 MJPG`.
     pub fn describe(&self) -> String {
         format!("{}x{} {}", self.width, self.height, self.fourcc)
+    }
+}
+
+/// One camera control, as [`V4l2Camera::controls`] lists it.
+#[derive(Clone, Debug)]
+pub struct ControlInfo {
+    /// The name the driver gives it, e.g. `Exposure, Dynamic Framerate`.
+    pub name: String,
+    /// The same name as `--control` takes it: lower case, words joined by
+    /// `_`, e.g. `exposure_dynamic_framerate`.
+    pub key: String,
+    /// Current value (booleans as 0 or 1).
+    pub value: Option<i64>,
+    /// Lowest value.
+    pub min: i64,
+    /// Highest value.
+    pub max: i64,
+    /// The driver's default.
+    pub default: i64,
+    /// Menu entries, for menu controls.
+    pub menu: Vec<(u32, String)>,
+}
+
+/// `Exposure, Dynamic Framerate` → `exposure_dynamic_framerate`.
+pub fn control_key(name: &str) -> String {
+    name.to_ascii_lowercase()
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .collect::<Vec<_>>()
+        .join("_")
+}
+
+fn as_int(v: &v4l::control::Value) -> Option<i64> {
+    match v {
+        v4l::control::Value::Integer(i) => Some(*i),
+        v4l::control::Value::Boolean(b) => Some(i64::from(*b)),
+        _ => None,
+    }
+}
+
+impl V4l2Camera {
+    /// The camera's settable controls (control-class headers left out).
+    pub fn controls(&self) -> io::Result<Vec<ControlInfo>> {
+        use v4l::control::Type;
+        Ok(self
+            .device
+            .query_controls()?
+            .into_iter()
+            .filter(|c| !matches!(c.typ, Type::CtrlClass))
+            .map(|c| ControlInfo {
+                key: control_key(&c.name),
+                value: self
+                    .device
+                    .control(c.id)
+                    .ok()
+                    .and_then(|v| as_int(&v.value)),
+                menu: c.items.as_ref().map_or(Vec::new(), |items| {
+                    items.iter().map(|(i, m)| (*i, m.to_string())).collect()
+                }),
+                name: c.name,
+                min: c.minimum,
+                max: c.maximum,
+                default: c.default,
+            })
+            .collect())
+    }
+
+    /// Set the control whose [`ControlInfo::key`] is `key`. The original value
+    /// is restored when the camera is dropped.
+    pub fn set_control(&mut self, key: &str, value: i64) -> io::Result<()> {
+        use v4l::control::{Control, Type, Value};
+        let key = control_key(key);
+        let desc = self
+            .device
+            .query_controls()?
+            .into_iter()
+            .find(|c| control_key(&c.name) == key)
+            .ok_or_else(|| {
+                io::Error::new(
+                    io::ErrorKind::NotFound,
+                    format!("no control {key} (see --list-controls)"),
+                )
+            })?;
+        if value < desc.minimum || value > desc.maximum {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                format!("{key} takes {}..={}", desc.minimum, desc.maximum),
+            ));
+        }
+        let original = self.device.control(desc.id)?.value;
+        let value = match desc.typ {
+            Type::Boolean => Value::Boolean(value != 0),
+            _ => Value::Integer(value),
+        };
+        self.device.set_control(Control { id: desc.id, value })?;
+        if !self.changed.iter().any(|(id, _)| *id == desc.id) {
+            self.changed.push((desc.id, original));
+        }
+        Ok(())
+    }
+}
+
+impl Drop for V4l2Camera {
+    fn drop(&mut self) {
+        // Leave the camera as we found it: these settings outlive the process.
+        for (id, value) in self.changed.drain(..).rev() {
+            let _ = self.device.set_control(v4l::control::Control { id, value });
+        }
     }
 }
 
