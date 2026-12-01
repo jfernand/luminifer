@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>lucifer</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <h1>lucifer</h1>
+  <p class="lede">Send a file from one screen to another device's camera, as a stream of QR codes. Nothing is uploaded: the file goes from screen to camera, and both ends run in your browser.</p>
+
+  <div class="choices">
+    <a class="choice" href="send.html">
+      <strong>Send</strong>
+      <span>Choose a file and play it as animated QR codes.</span>
+    </a>
+    <a class="choice" href="receive.html">
+      <strong>Receive</strong>
+      <span>Point your camera at the codes and download the file.</span>
+    </a>
+  </div>
+
+  <div class="panel">
+    <p>The codes carry the file with RaptorQ (RFC 6330), a fountain code: the receiver needs about as many codes as the file has blocks, whichever ones it catches, so missed codes cost time but nothing else. It can start at any point in the stream, and the file is checked against its SHA-256 before you can download it.</p>
+    <p>Hold the receiving camera steady with the codes filling most of its view. In bright light, turn the sending screen's brightness down a little.</p>
+  </div>
+
+  <p class="credit">lucifer grew out of <a href="https://github.com/bashalarmistalt/decimen-optical-transfer">Decimen Optical Transfer</a> (DOT), which sends files over animated QR codes with a Luby transform code. lucifer follows its design, with its own format and code, and uses RaptorQ instead.</p>
+
+  <footer>lucifer is part of the phosphorous crate. MIT or Apache-2.0.<br>Javier Fernandez · ISSS</footer>
+</main>
+</body>
+</html>

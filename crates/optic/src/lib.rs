@@ -21,7 +21,7 @@
 //! let mut rx = Scanner::new();
 //! let file = (0..).find_map(|tick| {
 //!     let image = tx.image(tick).unwrap();
-//!     rx.scan_image(&image).into_iter().find_map(|e| e.file().cloned())
+//!     rx.scan_image(&image).into_iter().find_map(|e| e.file())
 //! }).unwrap();
 //! assert_eq!(file.bytes, b"hello, light");
 //! ```
@@ -38,7 +38,8 @@ pub mod raster;
 pub mod source;
 
 pub use link::{
-    AnyEvent, BlockMap, BlockState, Codec, FrameSource, LinkError, Scanner, Transmitter, codec_of,
+    AnyEvent, BlockMap, BlockState, Codec, File, FrameSource, LinkError, Scanner, Transmitter,
+    codec_of,
 };
 pub use qr::{Mask, QrConfig, Symbol, version_for};
 pub use qrcode::{EcLevel, Version, canvas::MaskPattern};

@@ -95,7 +95,7 @@ impl Default for Options {
 /// How a run ended.
 pub enum Outcome {
     /// A verified file arrived.
-    Received(decimen::File, Stats),
+    Received(optic::File, Stats),
     /// `on_update` broke, or the timeout passed.
     Stopped(Stats),
 }
@@ -223,7 +223,7 @@ pub fn run(
             scan_time,
             elapsed: start.elapsed(),
         };
-        let file = events.iter().find_map(|e| e.file().cloned());
+        let file = events.iter().find_map(|e| e.file());
         let blocks = scanner.block_map();
         let update = Update {
             image,

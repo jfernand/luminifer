@@ -1,4 +1,6 @@
 //! File → codec → QR images → rqrr → codec → file, entirely through pixels.
+//! Both codecs, so only with the `decimen` feature.
+#![cfg(feature = "decimen")]
 
 use decimen::hash::SplitMix32;
 use optic::{GrayImage, Layout, Mask, MaskPattern, QrConfig, Scanner, Transmitter, Version};
@@ -12,7 +14,7 @@ fn run<S: optic::FrameSource>(
     tx: &mut Transmitter<S>,
     mut keep: impl FnMut(u32) -> bool,
     mut degrade: impl FnMut(GrayImage) -> GrayImage,
-) -> (decimen::File, u32) {
+) -> (optic::File, u32) {
     let mut rx = Scanner::new();
     for tick in 0..2000 {
         if !keep(tick) {

@@ -1,6 +1,5 @@
 //! The two ends of an optical link, for either codec.
 
-use decimen::container::File;
 use qrcode::Version;
 
 use crate::qr::{QrConfig, QrError, Symbol, version_for};
@@ -14,6 +13,7 @@ pub trait FrameSource {
     fn write_frame(&self, seq: u32, out: &mut [u8]) -> usize;
 }
 
+#[cfg(feature = "decimen")]
 impl FrameSource for decimen::Sender {
     fn frame_len(&self) -> usize {
         decimen::Sender::frame_len(self)
@@ -153,6 +153,7 @@ pub fn codec_of(frame: &[u8]) -> Codec {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum AnyEvent {
     /// From the Decimen receiver.
+    #[cfg(feature = "decimen")]
     Decimen(decimen::Event),
     /// From the lucifer receiver.
     Lucifer(lucifer::Event),
@@ -160,10 +161,11 @@ pub enum AnyEvent {
 
 impl AnyEvent {
     /// The verified file, if this event completed a transfer.
-    pub fn file(&self) -> Option<&File> {
+    pub fn file(&self) -> Option<File> {
         match self {
-            Self::Decimen(decimen::Event::Completed(r)) => Some(&r.file),
-            Self::Lucifer(lucifer::Event::Completed(r)) => Some(&r.file),
+            #[cfg(feature = "decimen")]
+            Self::Decimen(decimen::Event::Completed(r)) => Some(File::from(&r.file)),
+            Self::Lucifer(lucifer::Event::Completed(r)) => Some(File::from(&r.file)),
             _ => None,
         }
     }
@@ -172,8 +174,10 @@ impl AnyEvent {
     /// failed transfers).
     pub fn message(&self) -> Option<String> {
         match self {
+            #[cfg(feature = "decimen")]
             Self::Decimen(decimen::Event::Rejected(r)) => r.message(),
             Self::Lucifer(lucifer::Event::Rejected(r)) => r.message(),
+            #[cfg(feature = "decimen")]
             Self::Decimen(decimen::Event::Failed { error, .. }) => {
                 Some(format!("Transfer failed: {error}"))
             }
@@ -189,9 +193,11 @@ impl AnyEvent {
     /// [`Self::progress`], this turns frames into bytes.
     pub fn stream_bytes(&self) -> Option<u64> {
         match self {
+            #[cfg(feature = "decimen")]
             Self::Decimen(decimen::Event::Accepted { progress: p, .. }) => {
                 Some(u64::from(p.stream.total_len))
             }
+            #[cfg(feature = "decimen")]
             Self::Decimen(decimen::Event::Completed(r)) => {
                 Some(u64::from(r.progress.stream.total_len))
             }
@@ -209,6 +215,7 @@ impl AnyEvent {
     /// frame that completed the transfer.
     pub fn progress(&self) -> Option<(u64, u64)> {
         match self {
+            #[cfg(feature = "decimen")]
             Self::Decimen(decimen::Event::Accepted { progress: p, .. }) => {
                 Some((p.useful_frames(), u64::from(p.k)))
             }
@@ -216,6 +223,7 @@ impl AnyEvent {
                 Some((p.useful_frames(), u64::from(p.symbols_needed)))
             }
             // The frame that completes a transfer counts too.
+            #[cfg(feature = "decimen")]
             Self::Decimen(decimen::Event::Completed(r)) => {
                 Some((r.progress.useful_frames(), u64::from(r.progress.k)))
             }
@@ -228,7 +236,86 @@ impl AnyEvent {
     }
 }
 
-pub use decimen::fountain::BlockState;
+/// A received file, from either codec, SHA-256 verified.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct File {
+    /// A bare file name, safe to save under.
+    pub name: String,
+    /// Media type, never empty.
+    pub media_type: String,
+    /// The file's bytes.
+    pub bytes: Vec<u8>,
+    /// The SHA-256 the bytes were verified against.
+    pub sha256: [u8; 32],
+    /// The sender marked this as a text snippet.
+    pub snippet: bool,
+}
+
+impl File {
+    /// The text, for a snippet that is valid UTF-8.
+    pub fn snippet_text(&self) -> Option<&str> {
+        self.snippet
+            .then(|| core::str::from_utf8(&self.bytes).ok())
+            .flatten()
+    }
+}
+
+impl From<&lucifer::File> for File {
+    fn from(f: &lucifer::File) -> Self {
+        Self {
+            name: f.name.clone(),
+            media_type: f.media_type.clone(),
+            bytes: f.bytes.clone(),
+            sha256: f.sha256,
+            snippet: f.snippet,
+        }
+    }
+}
+
+#[cfg(feature = "decimen")]
+impl From<&decimen::container::File> for File {
+    fn from(f: &decimen::container::File) -> Self {
+        Self {
+            name: f.name.clone(),
+            media_type: f.media_type.clone(),
+            bytes: f.bytes.clone(),
+            sha256: f.sha256,
+            snippet: f.snippet_text().is_some(),
+        }
+    }
+}
+
+/// What is known about one block (Decimen) or source symbol (lucifer).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum BlockState {
+    /// Not known yet.
+    Missing,
+    /// Received in its own frame.
+    Received,
+    /// Recovered by decoding.
+    Recovered,
+}
+
+impl From<lucifer::BlockState> for BlockState {
+    fn from(s: lucifer::BlockState) -> Self {
+        match s {
+            lucifer::BlockState::Missing => Self::Missing,
+            lucifer::BlockState::Received => Self::Received,
+            lucifer::BlockState::Recovered => Self::Recovered,
+        }
+    }
+}
+
+#[cfg(feature = "decimen")]
+impl From<decimen::fountain::BlockState> for BlockState {
+    fn from(s: decimen::fountain::BlockState) -> Self {
+        match s {
+            decimen::fountain::BlockState::Missing => Self::Missing,
+            decimen::fountain::BlockState::Received => Self::Received,
+            decimen::fountain::BlockState::Recovered => Self::Recovered,
+        }
+    }
+}
 
 /// A map of the transfer in progress: one cell per source block (Decimen) or
 /// source symbol (lucifer).
@@ -258,6 +345,7 @@ impl BlockMap {
 /// Receiver side: a Decimen receiver and a lucifer receiver behind one door.
 #[derive(Debug, Default)]
 pub struct Scanner {
+    #[cfg(feature = "decimen")]
     decimen: decimen::Receiver,
     lucifer: lucifer::Receiver,
     /// The codec whose receiver last accepted a frame.
@@ -272,11 +360,15 @@ impl Scanner {
 
     /// Feed one decoded QR payload.
     pub fn receive(&mut self, frame: &[u8]) -> AnyEvent {
+        // Without Decimen support, every frame goes to lucifer, which names
+        // Decimen frames and stays silent on everything else.
         let event = match codec_of(frame) {
+            #[cfg(feature = "decimen")]
             Codec::Decimen => AnyEvent::Decimen(self.decimen.receive(frame)),
-            Codec::Lucifer => AnyEvent::Lucifer(self.lucifer.receive(frame)),
+            _ => AnyEvent::Lucifer(self.lucifer.receive(frame)),
         };
         match &event {
+            #[cfg(feature = "decimen")]
             AnyEvent::Decimen(decimen::Event::Accepted { .. }) => self.last = Some(Codec::Decimen),
             AnyEvent::Lucifer(lucifer::Event::Accepted { .. }) => self.last = Some(Codec::Lucifer),
             _ => {}
@@ -288,14 +380,17 @@ impl Scanner {
     /// is in progress, and its final map once it has completed.
     pub fn block_map(&self) -> Option<BlockMap> {
         match self.last? {
+            #[cfg(feature = "decimen")]
             Codec::Decimen => Some(BlockMap {
                 codec: Codec::Decimen,
-                states: self.decimen.block_states()?,
+                states: self.decimen.block_states()?.into_iter().map(Into::into).collect(),
                 repair: None,
             }),
+            #[cfg(not(feature = "decimen"))]
+            Codec::Decimen => None,
             Codec::Lucifer => Some(BlockMap {
                 codec: Codec::Lucifer,
-                states: self.lucifer.symbol_states()?,
+                states: self.lucifer.symbol_states()?.into_iter().map(Into::into).collect(),
                 repair: self.lucifer.repair_symbols(),
             }),
         }

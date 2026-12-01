@@ -1,10 +1,10 @@
-//! Lucifer, the light-bringer: a sans-io codec for Decimen-style optical file transfer using RaptorQ
+//! A sans-io codec for Decimen-style optical file transfer using RaptorQ
 //! ([RFC 6330]) instead of Luby-transform codes.
 //!
-//! Same shape as the [`decimen`] crate: same `DCF2` file container, same
-//! no-handshake self-describing frames, same verification (FNV-1a over the
-//! container, SHA-256 over the file), same sans-io [`Sender`] / [`Receiver`]
-//! API. What changes is the erasure code and therefore the wire format (see
+//! Same shape as the `decimen` crate: no-handshake self-describing frames,
+//! verification by FNV-1a over the container and SHA-256 over the file, and a
+//! sans-io [`Sender`] / [`Receiver`] API. It has its own file container
+//! ([`container`]) and depends on no `decimen` code. What changes is the erasure code and therefore the wire format (see
 //! [`frame`]): lucifer frames carry RaptorQ's object transmission information
 //! and an `(SBN, ESI)` payload id, under their own magic, so the two formats
 //! never confuse each other.
@@ -39,11 +39,14 @@
 extern crate alloc;
 
 pub mod codec;
+pub mod container;
 pub mod frame;
+pub mod hash;
 pub mod receiver;
 pub mod sender;
 
-pub use decimen::container::{self, Compression, File, PackOptions, Packed};
+pub use codec::BlockState;
+pub use container::File;
 pub use frame::{FrameHeader, Geometry, Rejection, StreamId};
 pub use receiver::{Event, Progress, ReceivedFile, Receiver, ReceiverConfig, TransferError};
 pub use sender::{SendError, Sender, SenderConfig};

@@ -15,5 +15,10 @@ default = ["std"]
 std = ["raptorq/std"]
 
 [dependencies]
-decimen.workspace = true
+miniz_oxide.workspace = true
 raptorq.workspace = true
+sha2.workspace = true
+
+[dev-dependencies]
+# Only for tests that check the two formats stay apart; never shipped.
+decimen.workspace = true

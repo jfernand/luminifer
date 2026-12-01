@@ -2043,7 +2043,9 @@ name = "lucifer"
 version = "0.1.0"
 dependencies = [
  "decimen",
+ "miniz_oxide 0.9.1",
  "raptorq",
+ "sha2",
 ]
 
 [[package]]
@@ -2593,6 +2595,15 @@ dependencies = [
  "lucifer",
  "optic",
  "png",
+]
+
+[[package]]
+name = "optic-web"
+version = "0.1.0"
+dependencies = [
+ "lucifer",
+ "optic",
+ "wasm-bindgen",
 ]
 
 [[package]]

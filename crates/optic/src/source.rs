@@ -7,6 +7,7 @@ use crate::link::FrameSource;
 /// Either codec's sender, behind one [`FrameSource`].
 pub enum AnySender {
     /// A Decimen LT stream.
+    #[cfg(feature = "decimen")]
     Decimen(decimen::Sender),
     /// A lucifer RaptorQ stream.
     Lucifer(lucifer::Sender),
@@ -16,6 +17,7 @@ pub enum AnySender {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CodecChoice {
     /// Decimen wire v3, LT carousel.
+    #[cfg(feature = "decimen")]
     Decimen,
     /// lucifer v1, RaptorQ.
     Lucifer,
@@ -25,6 +27,7 @@ impl std::str::FromStr for CodecChoice {
     type Err = String;
     fn from_str(s: &str) -> Result<Self, String> {
         match s {
+            #[cfg(feature = "decimen")]
             "decimen" => Ok(Self::Decimen),
             "lucifer" => Ok(Self::Lucifer),
             other => Err(format!("unknown codec {other} (decimen or lucifer)")),
@@ -43,6 +46,7 @@ impl AnySender {
         session_id: u16,
     ) -> Result<Self, String> {
         Ok(match codec {
+            #[cfg(feature = "decimen")]
             CodecChoice::Decimen => {
                 let config = decimen::SenderConfig {
                     frame_bytes,
@@ -71,6 +75,7 @@ impl AnySender {
     /// Source blocks a loss-free receiver needs (`k` or `Kt`).
     pub fn blocks(&self) -> u32 {
         match self {
+            #[cfg(feature = "decimen")]
             Self::Decimen(s) => u32::from(s.k()),
             Self::Lucifer(s) => s.total_symbols(),
         }
@@ -81,6 +86,7 @@ impl AnySender {
     /// lucifer, which tolerates a third of them lost.
     pub fn finite_frames(&self) -> u32 {
         match self {
+            #[cfg(feature = "decimen")]
             Self::Decimen(s) => 2 * s.cycle_length(),
             Self::Lucifer(s) => s.total_symbols() * 3 / 2 + 2,
         }
@@ -90,6 +96,7 @@ impl AnySender {
     /// lucifer has no cycle; this is the same as [`Self::finite_frames`].
     pub fn loop_frames(&self) -> u32 {
         match self {
+            #[cfg(feature = "decimen")]
             Self::Decimen(s) => s.cycle_length(),
             Self::Lucifer(_) => self.finite_frames(),
         }
@@ -98,6 +105,7 @@ impl AnySender {
     /// One line describing the stream.
     pub fn describe(&self) -> String {
         match self {
+            #[cfg(feature = "decimen")]
             Self::Decimen(s) => format!(
                 "decimen: k = {}, cycle = {} frames, session {:#06x}",
                 s.k(),
@@ -117,12 +125,14 @@ impl AnySender {
 impl FrameSource for AnySender {
     fn frame_len(&self) -> usize {
         match self {
+            #[cfg(feature = "decimen")]
             Self::Decimen(s) => s.frame_len(),
             Self::Lucifer(s) => s.frame_len(),
         }
     }
     fn write_frame(&self, seq: u32, out: &mut [u8]) -> usize {
         match self {
+            #[cfg(feature = "decimen")]
             Self::Decimen(s) => s.write_frame(seq, out),
             Self::Lucifer(s) => s.write_frame(seq, out),
         }
@@ -140,7 +150,7 @@ pub fn session_id() -> u16 {
         &std::process::id().to_le_bytes(),
     ]
     .concat();
-    let h = decimen::hash::fnv1a(&seed);
+    let h = lucifer::hash::fnv1a(&seed);
     ((h as u16) ^ (h >> 16) as u16).max(1)
 }
 

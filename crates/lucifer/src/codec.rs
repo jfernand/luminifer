@@ -14,7 +14,16 @@ use raptorq::{
     SourceBlockEncoder,
 };
 
-pub use decimen::fountain::BlockState;
+/// What is known about one source symbol.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum BlockState {
+    /// Not known yet.
+    Missing,
+    /// Received in its own frame.
+    Received,
+    /// Recovered by decoding its block.
+    Recovered,
+}
 
 use crate::frame::{ESI_LIMIT, Geometry, MAX_SOURCE_SYMBOLS_PER_BLOCK};
 
@@ -342,7 +351,22 @@ impl fmt::Debug for Decoder {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use decimen::hash::SplitMix32;
+
+    /// SplitMix32, a small public-domain PRNG, for deterministic loss.
+    struct SplitMix32(u32);
+
+    impl SplitMix32 {
+        fn new(seed: u32) -> Self {
+            Self(seed)
+        }
+        fn next(&mut self) -> u32 {
+            self.0 = self.0.wrapping_add(0x9e37_79b9);
+            let mut z = self.0;
+            z = (z ^ (z >> 16)).wrapping_mul(0x85eb_ca6b);
+            z = (z ^ (z >> 13)).wrapping_mul(0xc2b2_ae35);
+            z ^ (z >> 16)
+        }
+    }
 
     fn payload(len: usize) -> Vec<u8> {
         (0..len)

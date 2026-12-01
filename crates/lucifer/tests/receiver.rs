@@ -1,9 +1,16 @@
-use decimen::hash::SplitMix32;
 use lucifer::{Event, Receiver, Rejection, Sender, SenderConfig, TransferError};
 
+/// Deterministic incompressible bytes (xorshift32).
 fn noise(n: usize, seed: u32) -> Vec<u8> {
-    let mut r = SplitMix32::new(seed);
-    (0..n).map(|_| r.next() as u8).collect()
+    let mut x = seed | 1;
+    (0..n)
+        .map(|_| {
+            x ^= x << 13;
+            x ^= x >> 17;
+            x ^= x << 5;
+            x as u8
+        })
+        .collect()
 }
 
 fn sender(session_id: u16, body: &[u8], frame_bytes: usize) -> Sender {
@@ -21,9 +28,9 @@ fn sender(session_id: u16, body: &[u8], frame_bytes: usize) -> Sender {
 }
 
 #[test]
-fn upstream_style_transfer_over_loss() {
-    // Upstream decimen's conformance scenario, on the lucifer wire: 300 KB of
-    // noise, 2953-byte frames, deterministic ~15% loss.
+fn dot_style_transfer_over_loss() {
+    // DOT's conformance scenario, on the lucifer wire: 300 KB of noise,
+    // 2953-byte frames, deterministic ~15% loss.
     let source = noise(300_000, 0x5eed);
     let s = sender(0xbeef, &source, 2953);
     let dropped = |seq: u32| seq.wrapping_mul(2_654_435_761) % 100 < 15;
@@ -130,7 +137,7 @@ fn corruption_is_caught() {
 }
 
 #[test]
-fn snippet_and_gzip_ride_the_shared_container() {
+fn snippets_ride_deflated() {
     let s = Sender::from_snippet(&"over light ✓\n".repeat(500), SenderConfig::default()).unwrap();
     let mut rx = Receiver::default();
     let r = s
@@ -140,6 +147,18 @@ fn snippet_and_gzip_ride_the_shared_container() {
             _ => None,
         })
         .unwrap();
-    assert_eq!(r.file.compression, lucifer::Compression::Gzip);
+    assert!(r.file.deflated);
     assert_eq!(r.file.snippet_text().unwrap(), "over light ✓\n".repeat(500));
+}
+
+#[test]
+fn version_1_frames_are_named_as_older() {
+    let mut f = sender(5, &noise(2000, 4), 500).frame(0);
+    f[2] = 1;
+    let mut rx = Receiver::default();
+    let Event::Rejected(r) = rx.receive(&f) else {
+        panic!("a v1 frame was accepted")
+    };
+    assert_eq!(r, Rejection::OlderSender { version: 1 });
+    assert!(r.message().unwrap().contains("older"));
 }

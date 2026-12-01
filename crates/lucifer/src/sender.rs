@@ -3,8 +3,8 @@
 use alloc::vec::Vec;
 use core::fmt;
 
-use decimen::container::{self, PackError, PackOptions};
-use decimen::hash::fnv1a;
+use crate::container::{self, PackError};
+use crate::hash::fnv1a;
 
 use crate::codec::{CodecError, Encoder};
 use crate::frame::{FrameHeader, HEADER_LEN, MAX_SOURCE_SYMBOLS_PER_BLOCK};
@@ -91,7 +91,7 @@ impl Sender {
         }
         let encoder = Encoder::new(container, symbol_size, config.max_block_symbols).map_err(
             |e| match e {
-                CodecError::Empty => SendError::Pack(PackError::Empty),
+                CodecError::Empty => SendError::Config,
                 e => SendError::Capacity(e),
             },
         )?;
@@ -106,21 +106,19 @@ impl Sender {
         Ok(Self { encoder, header })
     }
 
-    /// Pack a file with default options and stream it.
+    /// Pack a file and stream it.
     pub fn from_file(
         name: &str,
         media_type: &str,
         bytes: impl AsRef<[u8]>,
         config: SenderConfig,
     ) -> Result<Self, SendError> {
-        let packed = container::pack(name, media_type, bytes.as_ref(), PackOptions::default())?;
-        Self::new(&packed.container, config)
+        Self::new(&container::pack(name, media_type, bytes.as_ref())?, config)
     }
 
-    /// Pack a text snippet with default options and stream it.
+    /// Pack a text snippet and stream it.
     pub fn from_snippet(text: &str, config: SenderConfig) -> Result<Self, SendError> {
-        let packed = container::pack_snippet(text, PackOptions::default())?;
-        Self::new(&packed.container, config)
+        Self::new(&container::pack_snippet(text)?, config)
     }
 
     /// Bytes in every frame.

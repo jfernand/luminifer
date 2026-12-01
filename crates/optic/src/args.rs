@@ -77,7 +77,11 @@ pub fn transmitter(o: &Args, file: &str) -> Result<Transmitter<AnySender>, Strin
         .file_name()
         .and_then(|n| n.to_str())
         .unwrap_or("transfer.bin");
-    let codec: CodecChoice = o.parsed("codec", CodecChoice::Decimen)?;
+    #[cfg(feature = "decimen")]
+    let default_codec = CodecChoice::Decimen;
+    #[cfg(not(feature = "decimen"))]
+    let default_codec = CodecChoice::Lucifer;
+    let codec: CodecChoice = o.parsed("codec", default_codec)?;
     let sender = AnySender::from_file(
         codec,
         name,

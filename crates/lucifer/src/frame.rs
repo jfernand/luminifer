@@ -4,7 +4,7 @@
 //! ```text
 //! 0  u8   magic 0xD1   ┐ together: "this is a lucifer frame"; 0xD1 0xC3 is
 //! 1  u8   magic 0x4C   ┘ Decimen's LT format, recognised and named
-//! 2  u8   version      gates parsing wholesale — 1
+//! 2  u8   version      gates parsing wholesale — 2
 //! 3  u8   flags        0x0F must-understand · 0xF0 safe to ignore
 //! 4  u16  sessionId    random per sender start
 //! 6  u32  payloadFnv   FNV-1a of the whole container
@@ -26,7 +26,9 @@ use core::fmt;
 /// Header length in bytes.
 pub const HEADER_LEN: usize = 21;
 /// Wire format version this crate speaks.
-pub const WIRE_VERSION: u8 = 1;
+/// Version 1 carried the `decimen` crate's `DCF2` container; version 2
+/// carries lucifer's own ([`crate::container`]).
+pub const WIRE_VERSION: u8 = 2;
 /// Flag bits a receiver must understand.
 pub const CRITICAL_FLAGS: u8 = 0x0f;
 /// Critical flag bits this crate can honour — currently none.
@@ -196,6 +198,11 @@ pub enum Rejection {
     Foreign,
     /// A Decimen LT-coded frame (`0xD1 0xC3`, or a legacy Decimen marker).
     DecimenStream,
+    /// A lucifer frame from an older wire version.
+    OlderSender {
+        /// The sender's wire version.
+        version: u8,
+    },
     /// A lucifer frame from a newer wire version.
     NewerSender {
         /// The sender's wire version.
@@ -215,7 +222,10 @@ impl Rejection {
     pub const fn speaks(&self) -> bool {
         matches!(
             self,
-            Self::DecimenStream | Self::NewerSender { .. } | Self::UnsupportedFlags { .. }
+            Self::DecimenStream
+                | Self::OlderSender { .. }
+                | Self::NewerSender { .. }
+                | Self::UnsupportedFlags { .. }
         )
     }
 
@@ -224,6 +234,9 @@ impl Rejection {
         match self {
             Self::DecimenStream => Some(String::from(
                 "That screen is sending a Decimen (LT) stream. This receiver reads RaptorQ streams only.",
+            )),
+            Self::OlderSender { version } => Some(format!(
+                "That screen is sending an older lucifer format (v{version}). Update the sender to send to this receiver."
             )),
             Self::NewerSender { version } => Some(format!(
                 "That screen is sending a newer lucifer format (v{version}). Update this app to receive it."
@@ -241,6 +254,7 @@ impl fmt::Display for Rejection {
         match self {
             Self::Foreign => f.write_str("not a lucifer frame"),
             Self::DecimenStream => f.write_str("Decimen LT frame"),
+            Self::OlderSender { version } => write!(f, "older lucifer wire version v{version}"),
             Self::NewerSender { version } => write!(f, "newer lucifer wire version v{version}"),
             Self::UnsupportedFlags { flags } => {
                 write!(f, "unsupported critical flags {flags:#04x}")
@@ -267,6 +281,7 @@ pub fn classify(bytes: &[u8]) -> Result<(), Rejection> {
     match bytes[2] {
         0 => return Err(Rejection::Malformed),
         WIRE_VERSION => {}
+        version if version < WIRE_VERSION => return Err(Rejection::OlderSender { version }),
         version => return Err(Rejection::NewerSender { version }),
     }
     let unknown_critical = bytes[3] & CRITICAL_FLAGS & !SUPPORTED_FLAGS;
@@ -311,7 +326,7 @@ mod tests {
     use super::*;
 
     const CANONICAL: [u8; 27] = [
-        0xd1, 0x4c, 0x01, 0x00, // magic, version, flags
+        0xd1, 0x4c, 0x02, 0x00, // magic, version, flags
         0xef, 0xbe, // session 0xBEEF
         0xef, 0xcd, 0xab, 0x89, // fnv 0x89ABCDEF
         0x00, 0x01, 0x00, 0x00, // F = 256
@@ -360,7 +375,8 @@ mod tests {
             (1, 0xc3, Err(DecimenStream)),
             (1, 0x0d, Err(DecimenStream)),
             (2, 0x00, Err(Malformed)),
-            (2, 0x02, Err(NewerSender { version: 2 })),
+            (2, 0x01, Err(OlderSender { version: 1 })),
+            (2, 0x03, Err(NewerSender { version: 3 })),
             (3, 0x04, Err(UnsupportedFlags { flags: 0x04 })),
             (3, 0x80, Ok(())),
             (16, 0x00, Err(Malformed)), // Z = 0

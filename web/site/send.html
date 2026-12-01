@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Send · lucifer</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="send.js"></script>
+</head>
+<body>
+<main>
+  <h1><a href="./">lucifer</a></h1>
+  <p class="lede">Send a file as animated QR codes. Open <a href="receive.html">Receive</a> on the other device and point its camera at this screen.</p>
+
+  <label class="drop" id="drop">
+    <input type="file" id="file">
+    <span id="drop-text">Choose a file, or drop it here</span>
+  </label>
+
+  <div class="panel row">
+    <label class="field">Frame size
+      <select id="frame-bytes">
+        <option value="300">300 bytes (QR 11, easiest to read)</option>
+        <option value="500" selected>500 bytes (QR 15)</option>
+        <option value="800">800 bytes (QR 20)</option>
+        <option value="1200">1,200 bytes (QR 25)</option>
+        <option value="2000">2,000 bytes (QR 33, hardest to read)</option>
+      </select>
+    </label>
+    <label class="field">Codes per second
+      <select id="rate">
+        <option value="5">5</option>
+        <option value="10" selected>10</option>
+        <option value="15">15</option>
+        <option value="20">20</option>
+      </select>
+    </label>
+  </div>
+
+  <p class="stats" id="info"></p>
+  <p class="message" id="message"></p>
+  <button id="start" disabled>Start sending</button>
+
+  <footer>The file never leaves this device except as light. MIT or Apache-2.0.<br>Javier Fernandez · ISSS</footer>
+</main>
+
+<div id="stage" class="hidden">
+  <canvas id="code"></canvas>
+  <div class="bar">
+    <span class="stats" id="status"></span>
+    <span class="row">
+      <button class="secondary" id="fullscreen">Full screen</button>
+      <button id="stop">Stop</button>
+    </span>
+  </div>
+</div>
+</body>
+</html>

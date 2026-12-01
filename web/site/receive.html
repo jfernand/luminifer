@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Receive · lucifer</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="receive.js"></script>
+</head>
+<body>
+<main>
+  <h1><a href="./">lucifer</a></h1>
+  <p class="lede">Point the camera at the sending screen, with the codes filling most of the view. Codes can be missed: the transfer just takes a little longer.</p>
+
+  <div id="setup">
+    <button id="start">Start camera</button>
+    <label class="field hidden" id="camera-field">Camera
+      <select id="camera"></select>
+    </label>
+  </div>
+
+  <div id="live" class="hidden">
+    <div class="viewer">
+      <video id="video" playsinline muted autoplay></video>
+      <canvas id="overlay"></canvas>
+    </div>
+    <div class="panel">
+      <progress id="progress" max="1" value="0"></progress>
+      <p class="stats" id="stats">Waiting for the first code…</p>
+      <dl class="figures hidden" id="speed"></dl>
+      <canvas id="blocks" width="0" height="0"></canvas>
+      <div class="legend">
+        <span><i class="received"></i>received</span>
+        <span><i class="recovered"></i>recovered</span>
+        <span><i class="missing"></i>missing</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="done" class="panel hidden">
+    <h2 id="done-name"></h2>
+    <p class="stats" id="done-info"></p>
+    <dl class="figures" id="done-speed"></dl>
+    <p class="note">Average and peak count the data sent, after compression and without the error-correction overhead. File speed counts the file itself.</p>
+    <p class="row">
+      <a class="button" id="download">Download</a>
+      <button class="secondary" id="again">Receive another</button>
+    </p>
+  </div>
+
+  <p class="message" id="message"></p>
+
+  <footer>Everything runs in this browser; the camera picture never leaves the device. MIT or Apache-2.0.<br>Javier Fernandez · ISSS</footer>
+</main>
+</body>
+</html>

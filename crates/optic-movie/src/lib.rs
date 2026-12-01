@@ -308,7 +308,7 @@ fn read_ffmpeg(
 pub fn receive_movie(
     path: &Path,
     scanner: &mut Scanner,
-) -> Result<Option<(decimen::File, u32)>, MovieError> {
+) -> Result<Option<(optic::File, u32)>, MovieError> {
     let mut got = None;
     let mut n = 0;
     read_movie(path, |img| {
@@ -316,7 +316,7 @@ pub fn receive_movie(
         match scanner
             .scan_image(&img)
             .into_iter()
-            .find_map(|e| e.file().cloned())
+            .find_map(|e| e.file())
         {
             Some(f) => {
                 got = Some((f, n));

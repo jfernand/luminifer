@@ -1,0 +1,20 @@
+[package]
+name = "optic-web"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "lucifer in the browser: QR codes to draw for a sender, and a scanner and receiver for camera frames"
+keywords = ["qr", "lucifer", "raptorq", "wasm", "optical"]
+categories = ["encoding", "wasm"]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# Without default features: no `image`, and no `decimen`, so nothing
+# AGPL-licensed is built into the page.
+optic = { workspace = true, default-features = false }
+lucifer.workspace = true
+wasm-bindgen.workspace = true

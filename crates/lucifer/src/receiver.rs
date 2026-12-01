@@ -1,11 +1,11 @@
-//! Sans-io receiver. Same contract as `decimen::Receiver`: feed decoded QR
+//! Sans-io receiver. The same contract as the `decimen` crate's receiver: feed decoded QR
 //! payloads, get events; nothing unverified (FNV-1a, then SHA-256) is handed
 //! out, and a frame from a different stream starts a fresh transfer.
 
 use core::fmt;
 
-use decimen::container::{self, File, MAX_CONTAINER_BYTES, UnpackError};
-use decimen::hash::fnv1a;
+use crate::container::{self, File, MAX_CONTAINER_BYTES, UnpackError};
+use crate::hash::fnv1a;
 
 use crate::codec::Decoder;
 use crate::frame::{self, FrameHeader, Rejection, StreamId};
@@ -184,7 +184,7 @@ impl Receiver {
         }
     }
 
-    /// Feed one decoded QR payload. Block solves, gzip and SHA-256 run on the
+    /// Feed one decoded QR payload. Block solves, inflate and SHA-256 run on the
     /// calling thread.
     pub fn receive(&mut self, bytes: &[u8]) -> Event {
         match frame::parse(bytes) {
