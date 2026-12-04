@@ -11,7 +11,7 @@ use alloc::vec::Vec;
 use core::fmt;
 
 use crate::container::{self, PackError, PackOptions};
-use crate::fountain::{self, Encoder, FountainError};
+use crate::codec::{self, cycle_length, Encoder, FountainError};
 use crate::frame::{FrameHeader, HEADER_LEN, MAX_SOURCE_BLOCKS};
 use crate::hash::fnv1a;
 
@@ -177,7 +177,7 @@ impl Sender {
     /// Frames per carousel cycle. An animation of this many consecutive frames,
     /// looped, carries the whole file.
     pub fn cycle_length(&self) -> u32 {
-        fountain::cycle_length(self.header.k)
+        cycle_length(self.header.k)
     }
 
     /// Write frame `seq` into `out`, returning its length ([`Self::frame_len`]).

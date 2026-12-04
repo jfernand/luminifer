@@ -3,7 +3,7 @@
 //! out, and a frame from a different stream starts a fresh transfer.
 
 use core::fmt;
-
+use crate::codec;
 use crate::container::{self, File, MAX_CONTAINER_BYTES, UnpackError};
 use crate::hash::fnv1a;
 
@@ -125,7 +125,7 @@ enum State {
     Finished {
         id: StreamId,
         /// Final symbol map and repair count, for a completed stream.
-        blocks: Option<(alloc::vec::Vec<crate::codec::BlockState>, u64)>,
+        blocks: Option<(alloc::vec::Vec<codec::BlockState>, u64)>,
     },
 }
 
@@ -167,7 +167,7 @@ impl Receiver {
     /// What is known about each source symbol of the stream being received,
     /// or the final map of one that completed (see [`Decoder::symbol_states`]).
     /// `None` when idle or after a failure.
-    pub fn symbol_states(&self) -> Option<alloc::vec::Vec<crate::codec::BlockState>> {
+    pub fn symbol_states(&self) -> Option<alloc::vec::Vec<codec::BlockState>> {
         match &self.state {
             State::Receiving { decoder, .. } => Some(decoder.symbol_states()),
             State::Finished { blocks, .. } => blocks.as_ref().map(|(s, _)| s.clone()),

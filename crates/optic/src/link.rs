@@ -296,23 +296,23 @@ pub enum BlockState {
     Recovered,
 }
 
-impl From<lucifer::BlockState> for BlockState {
-    fn from(s: lucifer::BlockState) -> Self {
+impl From<lucifer::codec::BlockState> for BlockState {
+    fn from(s: lucifer::codec::BlockState) -> Self {
         match s {
-            lucifer::BlockState::Missing => Self::Missing,
-            lucifer::BlockState::Received => Self::Received,
-            lucifer::BlockState::Recovered => Self::Recovered,
+            lucifer::codec::BlockState::Missing => Self::Missing,
+            lucifer::codec::BlockState::Received => Self::Received,
+            lucifer::codec::BlockState::Recovered => Self::Recovered,
         }
     }
 }
 
 #[cfg(feature = "decimen")]
-impl From<decimen::fountain::BlockState> for BlockState {
-    fn from(s: decimen::fountain::BlockState) -> Self {
+impl From<decimen::codec::BlockState> for BlockState {
+    fn from(s: decimen::codec::BlockState) -> Self {
         match s {
-            decimen::fountain::BlockState::Missing => Self::Missing,
-            decimen::fountain::BlockState::Received => Self::Received,
-            decimen::fountain::BlockState::Recovered => Self::Recovered,
+            decimen::codec::BlockState::Missing => Self::Missing,
+            decimen::codec::BlockState::Received => Self::Received,
+            decimen::codec::BlockState::Recovered => Self::Recovered,
         }
     }
 }

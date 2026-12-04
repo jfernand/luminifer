@@ -18,7 +18,7 @@
 use core::fmt;
 
 use crate::container::{self, File, MAX_CONTAINER_BYTES, UnpackError};
-use crate::fountain::{Decoder, FountainError};
+use crate::codec::{Decoder, FountainError};
 use crate::frame::{self, FrameHeader, Rejection, StreamId};
 use crate::hash::fnv1a;
 
@@ -158,7 +158,7 @@ enum State {
     Finished {
         id: StreamId,
         /// The final block map, for a completed stream.
-        blocks: Option<alloc::vec::Vec<crate::fountain::BlockState>>,
+        blocks: Option<alloc::vec::Vec<crate::codec::BlockState>>,
     },
 }
 
@@ -213,7 +213,7 @@ impl Receiver {
     /// What is known about each source block of the stream being received,
     /// or, after a stream completes, its final map: for drawing the transfer.
     /// `None` when idle or after a failure.
-    pub fn block_states(&self) -> Option<alloc::vec::Vec<crate::fountain::BlockState>> {
+    pub fn block_states(&self) -> Option<alloc::vec::Vec<crate::codec::BlockState>> {
         match &self.state {
             State::Receiving { decoder, .. } => Some(decoder.block_states()),
             State::Finished { blocks, .. } => blocks.clone(),
@@ -324,11 +324,11 @@ impl Receiver {
 fn progress(stream: StreamId, d: &Decoder, min_seq: u32, max_seq: u32) -> Progress {
     Progress {
         stream,
-        k: d.k(),
+        k: d.num_blocks(),
         solved_blocks: d.solved_count(),
-        frames_new: d.frames_new(),
-        frames_dup: d.frames_dup(),
-        frames_redundant: d.frames_redundant(),
+        frames_new: d.new_frames(),
+        frames_dup: d.duplicate_frames(),
+        frames_redundant: d.redundant_frames(),
         min_seq,
         max_seq,
     }

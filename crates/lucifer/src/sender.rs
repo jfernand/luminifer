@@ -6,7 +6,8 @@ use core::fmt;
 use crate::container::{self, PackError};
 use crate::hash::fnv1a;
 
-use crate::codec::{CodecError, Encoder};
+use crate::codec::Encoder;
+use crate::codec::CodecError;
 use crate::frame::{FrameHeader, HEADER_LEN, MAX_SOURCE_SYMBOLS_PER_BLOCK};
 
 /// Same default frame budget as Decimen: a version-40 QR code at ECC level L.

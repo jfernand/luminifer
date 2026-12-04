@@ -22,7 +22,7 @@
 //! | module | what it is |
 //! |---|---|
 //! | [`container`] | `DCF2` file container: name, media type, optional gzip, SHA-256 |
-//! | [`fountain`] | systematic-carousel LT code: [`fountain::Encoder`] / [`fountain::Decoder`] |
+//! | [`codec`] | systematic-carousel LT code: [`codec::Encoder`] / [`decoder::Decoder`] |
 //! | [`frame`] | 22-byte self-describing frame header (wire v3), classification, stream identity |
 //! | [`sender`] / [`receiver`] | sans-io state machines that tie the layers together |
 //!
@@ -59,7 +59,7 @@
 extern crate alloc;
 
 pub mod container;
-pub mod fountain;
+pub mod codec;
 pub mod frame;
 pub mod hash;
 pub mod receiver;

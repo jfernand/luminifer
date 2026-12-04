@@ -45,7 +45,6 @@ pub mod hash;
 pub mod receiver;
 pub mod sender;
 
-pub use codec::BlockState;
 pub use container::File;
 pub use frame::{FrameHeader, Geometry, Rejection, StreamId};
 pub use receiver::{Event, Progress, ReceivedFile, Receiver, ReceiverConfig, TransferError};
