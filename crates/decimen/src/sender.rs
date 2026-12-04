@@ -11,7 +11,7 @@ use alloc::vec::Vec;
 use core::fmt;
 
 use crate::container::{self, PackError, PackOptions};
-use crate::codec::{self, cycle_length, Encoder, FountainError};
+use crate::codec::{cycle_length, Encoder, FountainError};
 use crate::frame::{FrameHeader, HEADER_LEN, MAX_SOURCE_BLOCKS};
 use crate::hash::fnv1a;
 

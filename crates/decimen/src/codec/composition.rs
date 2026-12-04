@@ -1,5 +1,4 @@
 use crate::hash::{SplitMix32, frame_seed};
-use alloc::vec::Vec;
 use core::fmt;
 use core::ops::Deref;
 
@@ -77,7 +76,8 @@ pub const fn cycle_length(k: u16) -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    
+    use alloc::vec::Vec;
+
     #[test]
     fn composition_is_systematic_then_mid_degree() {
         for k in [1u16, 17, 179, 4096] {

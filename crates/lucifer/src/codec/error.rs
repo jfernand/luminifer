@@ -1,7 +1,6 @@
-use crate::Geometry;
 use core::fmt;
 
-/// Errors constructing an [`Encoder`] or [`Decoder`].
+/// Errors constructing an [`Encoder`](super::Encoder) or [`Decoder`](super::Decoder).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CodecError {
     /// Empty payload, zero symbol size, or a block-size cap of zero.
@@ -14,7 +13,7 @@ pub enum CodecError {
     },
     /// The payload is longer than a u32.
     TooLarge,
-    /// The OTI is not encodable (see [`Geometry::is_valid`]).
+    /// The OTI is not encodable (see [`Geometry::is_valid`](crate::Geometry::is_valid)).
     Geometry,
 }
 

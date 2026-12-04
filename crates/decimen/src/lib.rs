@@ -22,7 +22,7 @@
 //! | module | what it is |
 //! |---|---|
 //! | [`container`] | `DCF2` file container: name, media type, optional gzip, SHA-256 |
-//! | [`codec`] | systematic-carousel LT code: [`codec::Encoder`] / [`decoder::Decoder`] |
+//! | [`codec`] | systematic-carousel LT code: [`codec::Encoder`] / [`codec::Decoder`] |
 //! | [`frame`] | 22-byte self-describing frame header (wire v3), classification, stream identity |
 //! | [`sender`] / [`receiver`] | sans-io state machines that tie the layers together |
 //!
