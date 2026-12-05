@@ -53,11 +53,15 @@ fn rq(s: &lucifer::Sender, drop: f64, seed: u32) -> Run {
         let keep = f64::from(rnd.next()) / 4_294_967_296.0 >= drop;
         if keep {
             fed += 1;
-            if let lucifer::Event::Completed(_) = rx.receive(&s.frame(seq)) {
-                return Run {
-                    fed,
-                    emitted: u64::from(seq) + 1,
-                };
+            match rx.receive(&s.frame(seq)) {
+                lucifer::Event::Completed(_) => {
+                    return Run {
+                        fed,
+                        emitted: u64::from(seq) + 1,
+                    };
+                }
+                lucifer::Event::Failed { error, .. } => panic!("lucifer failed: {error:?}"),
+                _ => {}
             }
         }
         seq += 1;
@@ -72,18 +76,23 @@ fn main() {
     let bytes = *args.first().unwrap_or(&1_048_576);
     let frame_bytes = *args.get(1).unwrap_or(&2953);
     let trials = *args.get(2).unwrap_or(&10) as u32;
+    // Each codec carries its own container: DCF2 for decimen, LCF1 for lucifer.
+    // The payload is noise, so neither deflates it and the two are within a few
+    // bytes of each other.
+    let body = noise(bytes);
     let packed = decimen::container::pack(
         "f.bin",
         "application/octet-stream",
-        &noise(bytes),
+        &body,
         Default::default(),
     )
     .unwrap();
     let c = &packed.container;
+    let lc = lucifer::container::pack("f.bin", "application/octet-stream", &body).unwrap();
 
     let t = Instant::now();
     let rs = lucifer::Sender::new(
-        c,
+        &lc,
         lucifer::SenderConfig {
             frame_bytes,
             session_id: 9,

@@ -8,7 +8,7 @@ None of these is a known bug. They are decisions, and limits a user of the crate
 
 DOT is AGPL-3.0-or-later as of its v0.4.0; earlier releases, up to v0.3.0, were MIT. `decimen` follows DOT's `protocol.ts` and `fountain.ts` closely, function by function, and is a derivative work of the AGPL code, so it is AGPL-3.0-or-later as well, with the license's text in `crates/decimen/LICENSE`. Every other crate is MIT OR Apache-2.0, with the two texts at the workspace's root.
 
-That split has a consequence. `lucifer`, `optic` and everything built on them depend on `decimen`: for its container and hashes, and, in the adapters, for the Decimen codec itself. Their own source is MIT/Apache, but every program built from them, `optic-cam` included, contains `decimen`, and distributing such a program, or letting others use it over a network, means meeting the AGPL for the whole. Freeing `lucifer` of that would take a container and hashes of its own, not derived from DOT's, and adapters built without the Decimen codec.
+That split has a consequence. `lucifer` has its own container and hashes and contains no `decimen` code; `decimen` is only a dev-dependency, for the tests that keep the two formats apart. `optic` includes the Decimen codec through its `decimen` feature, which is on by default, so `optic-cam`, `optic-show`, `optic-movie` and the `optic` tool contain `decimen`, and distributing one of them, or letting others use it over a network, means meeting the AGPL for the whole. `optic-web` builds `optic` without that feature, so the website contains no AGPL code.
 
 == Behaviour that differs from DOT on purpose
 
@@ -20,7 +20,7 @@ That split has a consequence. `lucifer`, `optic` and everything built on them de
 == Limits
 
 - *Work on the calling thread.* Completion runs gzip inflation and SHA-256 inside `Receiver::receive`, and `lucifer` also runs each block's linear solve there. An adapter with a UI should call `receive` off the UI thread.
-- *lucifer's encoder setup* happens in `Sender::new`, 226 ms for 32 MiB in @measurements. A sender should build it before it starts showing frames.
+- *lucifer's encoder setup* happens in `Sender::new`, 130 ms for 32 MiB in @measurements. A sender should build it before it starts showing frames.
 - *lucifer's capacity.* At most 255 source blocks of at most 56,403 symbols, from the 8-bit `SBN` and RFC 6330's K'max. At the default 8,192 symbols per block and 2,932-byte symbols that is about 6 GB, far past the container's 64 MiB, but small frames lower it: at 1-byte symbols it is about 2 MB.
 - *lucifer's version 1 fixes `N = Al = 1`.* Sub-blocking helps decoders with little working memory, which these crates don't target. A later version can carry `N` and `Al` behind a version bump.
 - *Random bursts of loss are unmeasured in simulation.* @measurements uses independent losses, and periodic ones; @field has real cameras, whose losses were tears.

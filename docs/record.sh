@@ -1,7 +1,9 @@
 #!/bin/bash
 # Records the outputs the report quotes into docs/output/<section>/.
 # Usage: docs/record.sh [section ...]   (default: every section below)
-# Reads the working tree, which for the report's recordings was commit 53c257e. Set UPSTREAM to a
+# Reads the working tree. The report's recordings were made at commit 65a875b, with the
+# compare and aliasing examples fixed to pack lucifer's own container; appendix-conformance's
+# were made at 53c257e. Set UPSTREAM to a
 # checkout of decimen-optical-transfer and TSX to tsx's esm loader to record the
 # TypeScript interop check as well.
 set -euo pipefail

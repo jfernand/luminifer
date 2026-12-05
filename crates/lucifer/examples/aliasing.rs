@@ -11,6 +11,8 @@ fn main() {
     let c = decimen::container::pack("f", "", &body, Default::default())
         .unwrap()
         .container;
+    // lucifer reads only its own container, LCF1.
+    let lc = lucifer::container::pack("f", "", &body).unwrap();
     println!(
         "| group g | loss pattern | LT emitted (k = {}) | RQ emitted (Kt) |",
         decimen::Sender::new(&c, Default::default()).unwrap().k()
@@ -30,7 +32,7 @@ fn main() {
         let lt = (0..20_000u32)
             .find(|&s| !lost(s) && matches!(rx.receive(&d.frame(s)), decimen::Event::Completed(_)));
         let l = lucifer::Sender::new(
-            &c,
+            &lc,
             lucifer::SenderConfig {
                 session_id: 9,
                 ..Default::default()

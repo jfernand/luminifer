@@ -1,12 +1,12 @@
 $ cargo test --release -p optic-movie -- --test-threads=1
-     Running unittests src/lib.rs (/data/cargo-build/release/build/optic-movie/efaca54ab46c97bf/out/optic_movie-efaca54ab46c97bf)
+     Running unittests src/lib.rs (/data/cargo-build/release/build/optic-movie/df14fa3f2637ec19/out/optic_movie-df14fa3f2637ec19)
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-     Running unittests src/bin/optic-movie.rs (/data/cargo-build/release/build/optic-movie/ca8485646c44a18e/out/optic_movie-ca8485646c44a18e)
+     Running unittests src/bin/optic-movie.rs (/data/cargo-build/release/build/optic-movie/e917eb6c054a3b11/out/optic_movie-e917eb6c054a3b11)
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-     Running tests/roundtrip.rs (/data/cargo-build/release/build/optic-movie/649b8323c23d51a8/out/roundtrip-649b8323c23d51a8)
+     Running tests/roundtrip.rs (/data/cargo-build/release/build/optic-movie/4895cc857f6ca2da/out/roundtrip-4895cc857f6ca2da)
 test apng_both_codecs ... ok
-test h264_lossy_and_lossless ... [vost#0:0/rawvideo @ 0x6363144053c0] Error submitting a packet to the muxer: Broken pipe
-test vp9 ... [vost#0:0/rawvideo @ 0x615c38e3cd80] Error submitting a packet to the muxer: Broken pipe
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.21s
+test h264_lossy_and_lossless ... ok
+test vp9 ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.77s
    Doc-tests optic_movie
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

@@ -5,7 +5,7 @@
 The `decimen` crate contains a reimplementation of the Decimen wire format, version 3, in Rust. It has five modules, one per layer, and a sixth with the integer primitives the format is defined in terms of. Its aim is narrow: agree with DOT's TypeScript on every byte, and do nothing DOT doesn't, except refuse inputs that would make it allocate without bound.
 
 #spec(
-  ("Source", [#repo("crates/decimen/src/"), 7 files, 2,563 lines with their unit tests]),
+  ("Source", [#repo("crates/decimen/src/"), 10 files, 2,691 lines with their unit tests]),
   ("Depends on", [`sha2`, `miniz_oxide`, `crc32fast`, all without `std`]),
   ("Used by", [`lucifer` (the `container` and `hash` modules)]),
   ("Tests", [30 unit tests, 3 conformance tests against DOT (@app-conformance), 1 doc test]),
@@ -83,9 +83,9 @@ Sender and receiver each compute every frame's block subset from these functions
 
 == The LT carousel
 
-The `fountain` module implements a Luby-transform (LT) code#footnote[LT codes are explained in @app-lt.] @luby2002lt, arranged as a carousel#footnote[A carousel sends its frames in a repeating loop; Decimen's is explained in @app-carousel.]. A cycle is `2k` frames: a systematic sweep that sends each of the `k` source blocks once, then `k` repair frames, each the XOR of 4 to 24 blocks chosen by the PRNG. Repair frames are seeded from the absolute `seq`, so every cycle's repairs are new.
+The `codec` module implements a Luby-transform (LT) code#footnote[LT codes are explained in @app-lt.] @luby2002lt, arranged as a carousel#footnote[A carousel sends its frames in a repeating loop; Decimen's is explained in @app-carousel.]. A cycle is `2k` frames: a systematic sweep that sends each of the `k` source blocks once, then `k` repair frames, each the XOR of 4 to 24 blocks chosen by the PRNG. Repair frames are seeded from the absolute `seq`, so every cycle's repairs are new.
 
-#srcfile("crates/decimen/src/fountain.rs", lines: ((66, 87),), notes: ((68, [The position in the cycle decides the kind of frame. The first `k` positions are the sweep.]), (74, [A uniform degree from 4 to 24, not a soliton. DOT measured this against soliton repairs: after a sweep, the receiver already holds most blocks, and low degrees mostly resend them.]), (80, [Rejection sampling for distinct blocks, as DOT's `Set` does. An XOR gives the same result in any order; only which blocks are chosen changes the frame.]),))[```rust
+#srcfile("crates/decimen/src/codec/composition.rs", lines: ((47, 68),), notes: ((49, [The position in the cycle decides the kind of frame. The first `k` positions are the sweep.]), (55, [A uniform degree from 4 to 24, not a soliton. DOT measured this against soliton repairs: after a sweep, the receiver already holds most blocks, and low degrees mostly resend them.]), (61, [Rejection sampling for distinct blocks, as DOT's `Set` does. An XOR gives the same result in any order; only which blocks are chosen changes the frame.]),))[```rust
 pub fn frame_composition(k: u16, session_id: u16, seq: u32) -> Composition {
     assert!(k > 0, "k must be at least 1");
     let pos = seq % cycle_length(k);
@@ -96,49 +96,49 @@ pub fn frame_composition(k: u16, session_id: u16, seq: u32) -> Composition {
     let mut rnd = SplitMix32::new(frame_seed(session_id, seq));
     let degree =
         k32.min(REPAIR_DEGREE_MIN + rnd.next() % (REPAIR_DEGREE_MAX - REPAIR_DEGREE_MIN + 1)) as u8;
-    let mut c = Composition {
+    let mut composition = Composition {
         len: 0,
         idx: [0; REPAIR_DEGREE_MAX as usize],
     };
-    while c.len < degree {
+    while composition.len < degree {
         let b = (rnd.next() % k32) as u16;
-        if !c.contains(&b) {
-            c.idx[usize::from(c.len)] = b;
-            c.len += 1;
+        if !composition.contains(&b) {
+            composition.idx[usize::from(composition.len)] = b;
+            composition.len += 1;
         }
     }
-    c
+    composition
 ```]
 
 `Composition` holds at most 24 indices in a fixed array, so composing a frame never allocates. The `Encoder` keeps the payload as `k` zero-padded blocks and XORs the chosen ones into the output. Since `encode_into` takes `seq` and `&self`, frames can be made in any order, on any thread.
 
 The `Decoder` is a peeling decoder. A new frame first has every already-solved block XORed out of it. If none remain, the frame was redundant. If one remains, that block is solved. Otherwise the frame waits, filed under each block it still covers:
 
-#srcfile("crates/decimen/src/fountain.rs", lines: ((351, 395),), notes: ((352, [Sequence numbers are remembered in a `BTreeSet`, so a frame the camera reads twice counts as a duplicate, not as progress.]), (368, [A block carried alone by a sweep frame is marked as received directly; one solved any other way is reported as recovered. This feeds the block map of the camera chapter.]), (382, [`frames_redundant` is what DOT's progress bar subtracts: on a lossy stream the carousel re-sweeps blocks the receiver already has, under fresh sequence numbers.]),))[```rust
+#srcfile("crates/decimen/src/codec/decoder.rs", lines: ((154, 198),), notes: ((155, [Sequence numbers are remembered in a `BTreeSet`, so a frame the camera reads twice counts as a duplicate, not as progress.]), (171, [A block carried alone by a sweep frame is marked as received directly; one solved any other way is reported as recovered. This feeds the block map of the camera chapter.]), (185, [`redundant_frames` is what DOT's progress bar subtracts: on a lossy stream the carousel re-sweeps blocks the receiver already has, under fresh sequence numbers.]),))[```rust
 pub fn add(&mut self, seq: u32, block: &[u8]) -> Added {
     if !self.seen.insert(seq) {
-        self.frames_dup += 1;
+        self.duplicate_frames += 1;
         return Added::Duplicate;
     }
-    self.frames_new += 1;
+    self.new_frames += 1;
     if self.is_complete() {
         return Added::Redundant;
     }
 
-    let bl = usize::from(self.block_len);
-    let mut data = vec![0u8; bl].into_boxed_slice();
-    let n = block.len().min(bl);
+    let block_len = usize::from(self.block_length);
+    let mut data = vec![0u8; block_len].into_boxed_slice();
+    let n = block.len().min(block_len);
     data[..n].copy_from_slice(&block[..n]);
 
     let mut idx = Vec::with_capacity(REPAIR_DEGREE_MAX as usize);
-    let composition = frame_composition(self.k, self.session_id, seq);
+    let composition = frame_composition(self.num_blocks, self.session_id, seq);
     if composition.is_systematic() && !self.solved[usize::from(composition[0])] {
         self.direct[usize::from(composition[0])] = true;
     }
     for &b in composition.iter() {
         if self.solved[usize::from(b)] {
-            let off = usize::from(b) * bl;
-            xor_into(&mut data, &self.data[off..off + bl]);
+            let off = usize::from(b) * block_len;
+            codec::xor_into(&mut data, &self.data[off..off + block_len]);
         } else {
             idx.push(b);
         }
@@ -146,7 +146,7 @@ pub fn add(&mut self, seq: u32, block: &[u8]) -> Added {
 
     match idx.len() {
         0 => {
-            self.frames_redundant += 1;
+            self.redundant_frames += 1;
             Added::Redundant
         }
         1 => Added::Solved(self.resolve(idx[0], data)),
@@ -164,9 +164,9 @@ pub fn add(&mut self, seq: u32, block: &[u8]) -> Added {
 
 Solving a block starts a cascade. Every frame waiting on that block is reduced, and any frame reduced to one block solves that block in turn:
 
-#srcfile("crates/decimen/src/fountain.rs", lines: ((398, 434),), notes: ((413, [`by_block` hands over its list, so each waiting frame is visited once per solved block.]), (414, [Pending frames live in a slab whose slots are never reused, so an id left behind in another block's list finds an empty slot and is skipped. That replaces DOT's deletions from `Set`s.]),))[```rust
+#srcfile("crates/decimen/src/codec/decoder.rs", lines: ((201, 237),), notes: ((216, [`by_block` hands over its list, so each waiting frame is visited once per solved block.]), (217, [Pending frames live in a slab whose slots are never reused, so an id left behind in another block's list finds an empty slot and is skipped. That replaces DOT's deletions from `Set`s.]),))[```rust
 fn resolve(&mut self, b0: u16, w0: Box<[u8]>) -> usize {
-    let bl = usize::from(self.block_len);
+    let bl = usize::from(self.block_length);
     let mut queue = vec![(b0, w0)];
     let mut newly = 0;
     while let Some((b, w)) = queue.pop() {
@@ -184,7 +184,7 @@ fn resolve(&mut self, b0: u16, w0: Box<[u8]>) -> usize {
             let Some(pf) = self.pending[id as usize].as_mut() else {
                 continue;
             };
-            xor_into(&mut pf.data, &self.data[range.clone()]);
+            codec::xor_into(&mut pf.data, &self.data[range.clone()]);
             pf.idx.retain(|&x| x != b);
             if pf.idx.len() == 1 {
                 let r = pf.idx[0];
@@ -306,11 +306,11 @@ let result = if fnv1a(payload) != header.payload_fnv {
 Only a verified file leaves as `Event::Completed`. A failure leaves as `Event::Failed` and marks the stream finished, so that the rest of a corrupt stream doesn't fail again on every frame, while a different stream still starts fresh. DOT instead stops listening after the first completion. An adapter that wants that behaviour stops feeding frames.
 
 #output(title: "cargo test -p decimen (excerpt)")[```
-test fountain::tests::encoded_stream_matches_upstream_fingerprints ... ok
+test codec::encoder::tests::encoded_stream_matches_upstream_fingerprints ... ok
 test frame::tests::canonical_frame_is_byte_exact ... ok
 test frame::tests::classification_vectors ... ok
 test receiver::tests::hostile_geometry_is_refused_before_allocating ... ok
-test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
 test decodes_typescript_gzip_stream_with_loss ... ok
 test upstream_transfer_conformance ... ok
 ```]

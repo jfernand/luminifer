@@ -1,5 +1,14 @@
 $ cargo test --release -p decimen -- --test-threads=1
      Running unittests src/lib.rs (/data/cargo-build/release/build/decimen/a0beba868256ae7b/out/decimen-a0beba868256ae7b)
+test codec::composition::tests::composition_is_systematic_then_mid_degree ... ok
+test codec::encoder::tests::encoded_stream_matches_upstream_fingerprints ... ok
+test codec::tests::block_states_tell_received_from_recovered ... ok
+test codec::tests::frames_decode_in_any_order ... ok
+test codec::tests::geometry_is_checked ... ok
+test codec::tests::loss_costs_time_not_correctness ... ok
+test codec::tests::one_clean_sweep_has_zero_overhead ... ok
+test codec::tests::payloads_survive_exactly ... ok
+test codec::tests::redundant_and_duplicate_accounting ... ok
 test container::tests::compressible_files_use_gzip ... ok
 test container::tests::gzip_output_is_bounded_by_declared_size ... ok
 test container::tests::malformed_containers_are_rejected ... ok
@@ -8,15 +17,6 @@ test container::tests::names_are_sanitised ... ok
 test container::tests::precompressed_types ... ok
 test container::tests::sha256_rejects_changed_bytes ... ok
 test container::tests::snippets ... ok
-test fountain::tests::block_states_tell_received_from_recovered ... ok
-test fountain::tests::composition_is_systematic_then_mid_degree ... ok
-test fountain::tests::encoded_stream_matches_upstream_fingerprints ... ok
-test fountain::tests::frames_decode_in_any_order ... ok
-test fountain::tests::geometry_is_checked ... ok
-test fountain::tests::loss_costs_time_not_correctness ... ok
-test fountain::tests::one_clean_sweep_has_zero_overhead ... ok
-test fountain::tests::payloads_survive_exactly ... ok
-test fountain::tests::redundant_and_duplicate_accounting ... ok
 test frame::tests::a_stray_d1_never_produces_version_advice ... ok
 test frame::tests::canonical_frame_is_byte_exact ... ok
 test frame::tests::classification_vectors ... ok
@@ -30,12 +30,12 @@ test receiver::tests::rejections_and_corruption ... ok
 test receiver::tests::restart_switches_streams_and_finished_streams_stay_quiet ... ok
 test sender::tests::capacity_and_frame_size_errors ... ok
 test sender::tests::frames_fill_their_budget_and_parse ... ok
-test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
      Running tests/conformance.rs (/data/cargo-build/release/build/decimen/e5556b7c9c598fb1/out/conformance-e5556b7c9c598fb1)
 test decodes_typescript_gzip_stream_with_loss ... ok
 test decodes_typescript_snippet ... ok
 test upstream_transfer_conformance ... ok
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
    Doc-tests decimen
-test crates/decimen/src/lib.rs - (line 25) ... ok
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test crates/decimen/src/lib.rs - (line 31) ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s

@@ -3,7 +3,7 @@
 Usage: python3 -I docs/tools/check-snippets.py docs/crates/fit.typ ..."""
 import re, subprocess, sys
 import os
-PIN = "53c257e"  # a commit hash, or "worktree" to read the files on disk
+PIN = "65a875b"  # a commit hash, or "worktree" to read the files on disk
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 def show(path):
     if PIN == "worktree":

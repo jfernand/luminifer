@@ -1,2 +1,2 @@
-decimen: k = 18, cycle = 36 frames, session 0x02c8
-wrote 18 images of 1480x1480 px (QR Normal(40)) to /tmp/tmp.EgDMQcNMRY/decimen
+decimen: k = 18, cycle = 36 frames, session 0x80f0
+wrote 18 images of 1480x1480 px (QR Normal(40)) to /tmp/tmp.LLtxJ6uSgo/decimen

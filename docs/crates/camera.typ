@@ -114,7 +114,7 @@ Light minus dark is the contrast the scanner separates modules with. Together wi
 
 The preview shows the camera image with each code outlined, green when it decoded and red when it was found but didn't, and labelled with its meter. Beside it is a block map: one cell per source block (Decimen) or source symbol (lucifer), in file order, green when it arrived directly, blue when it was recovered from repair frames, grey while missing. The decoders gained the bookkeeping for this: a Decimen block is "received" when a sweep frame carried it alone (@crate-decimen), and lucifer reports its source symbols:
 
-#srcfile("crates/lucifer/src/codec.rs", lines: ((258, 273),))[```rust
+#srcfile("crates/lucifer/src/codec/decoder.rs", lines: ((79, 94),))[```rust
 pub fn symbol_states(&self) -> Vec<BlockState> {
     let mut out = Vec::with_capacity(self.geometry.total_symbols() as usize);
     for (b, block) in self.blocks.iter().enumerate() {

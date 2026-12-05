@@ -11,7 +11,7 @@ DOT's `golden-vectors.md` lists what a second implementation is held to. @tbl-go
   [Ignorable flags ride through to the parsed header], [`frame::tests::ignorable_flags_ride_through`],
   [Self-consistency: length, zero `k`, `blockLen`, `totalLen`], [`frame::tests::self_consistency`],
   [Stream identity, with ignorable flags excluded], [`frame::tests::stream_identity`, `receiver::tests::ignorable_flag_flip_keeps_the_stream`],
-  [Encoded-stream fingerprints for `k` = 1, 23, 179, 716], [`fountain::tests::encoded_stream_matches_upstream_fingerprints`],
+  [Encoded-stream fingerprints for `k` = 1, 23, 179, 716], [`codec::encoder::tests::encoded_stream_matches_upstream_fingerprints`],
   [The 300 KB round trip of `transfer.test.ts`], [`tests/conformance.rs`: `upstream_transfer_conformance`],
 ), kind: table, caption: [DOT's golden vectors and the tests that hold `decimen` to them.]) <tbl-golden>
 

@@ -8,16 +8,17 @@ DOT is a TypeScript web application. Its protocol lives in two files, `shared/pr
 
 == The workspace
 
-The workspace is seven crates under `crates/`: two codecs, four adapters and a camera viewer. None is published.
+The workspace is eight crates under `crates/`: two codecs, five adapters and a camera viewer. None is published.
 
 #dtable(columns: (auto, auto, 1fr), ("Crate", "Lines", "What it is"),
-  [#link(<crate-decimen>)[`decimen`]], [2,757], [Decimen wire v3: frame header, systematic LT carousel, `DCF2` container, sans-io sender and receiver],
-  [#link(<crate-lucifer>)[`lucifer`]], [1,729], [The same transfer on RaptorQ (RFC 6330 @rfc6330), with its own frame header; reuses `decimen`'s container and hashes],
-  [#link(<adapters>)[`optic`]], [1,398], [Frames to QR images and back, for either codec; the `optic` tool for PNG frames],
+  [#link(<crate-decimen>)[`decimen`]], [2,800], [Decimen wire v3: frame header, systematic LT carousel, `DCF2` container, sans-io sender and receiver],
+  [#link(<crate-lucifer>)[`lucifer`]], [2,216], [The same transfer on RaptorQ (RFC 6330 @rfc6330), with its own frame header and `LCF1` container],
+  [#link(<adapters>)[`optic`]], [1,510], [Frames to QR images and back, for either codec; the `optic` tool for PNG frames],
   [#link(<adapters>)[`optic-window`]], [595], [A live window showing the stream, and a viewer for frames it is sent; the `optic-show` tool],
   [#link(<adapters>)[`optic-movie`]], [494], [The stream as APNG, MP4, MKV or WebM, and back; the `optic-movie` tool],
   [#link(<optic-camera>)[`optic-camera`]], [2,446], [Receiving through a V4L2 camera, with a meter, a log, a frame snitch, a block map and stats; the `optic-cam` tool],
   [#link(<test-cam>)[`test-cam`]], [989], [A camera viewer with every control the camera reports, a histogram and a focus score],
+  [#link(<optic-web>)[`optic-web`]], [401], [lucifer in the browser, as WebAssembly: the send and receive pages of `lucifer.casaroja.es`],
 )
 
 Line counts include tests and examples. `decimen` depends on `sha2`, `miniz_oxide` and `crc32fast`. `lucifer` depends on `decimen` and on the `raptorq` crate @berner2026raptorq. The adapters depend on both codecs and on the QR, image, window and video libraries named in @adapters.
@@ -26,8 +27,8 @@ Line counts include tests and examples. `decimen` depends on `sha2`, `miniz_oxid
   ("Adapters", [`optic` (QR symbols, images, scanning) · `optic-window` (live) · `optic-movie` (files) · `optic-camera` (cameras); these do I/O], "light"),
   ("Machines", [`Sender` (random access by `seq`) and `Receiver` (frames in, `Event`s out), one pair per crate], "amber"),
   ("Frames", [`decimen::frame` (22-byte header, `0xD1 0xC3`) · `lucifer::frame` (21-byte header, `0xD1 0x4C`)], "dark"),
-  ("Erasure code", [`decimen::fountain` (LT carousel, XOR peeling) · `lucifer::codec` (RaptorQ over `raptorq`)], "dark"),
-  ("Container", [`decimen::container`: name, media type, optional gzip, SHA-256; shared by both], "light"),
+  ("Erasure code", [`decimen::codec` (LT carousel, XOR peeling) · `lucifer::codec` (RaptorQ over `raptorq`)], "dark"),
+  ("Container", [`decimen::container` (`DCF2`: name, media type, optional gzip, SHA-256) · `lucifer::container` (`LCF1`: the same, with raw DEFLATE)], "light"),
 ), kind: image, caption: [The layers, top first. Everything below the adapters is sans-io.]) <fig-layers>
 
 == What sans-io means here
@@ -44,7 +45,7 @@ Because doing it differently would be doing it worse.
 
 A file goes through the same four steps in both crates.
 
-+ *Pack.* The file is wrapped in a `DCF2` container: its sanitised name, its media type, its SHA-256 @nist2015secure, and its bytes, gzipped @rfc1952 when that helps.
++ *Pack.* The file is wrapped in a container, `DCF2` for Decimen and `LCF1` for lucifer: its sanitised name, its media type, its SHA-256 @nist2015secure, and its bytes, compressed when that helps.
 + *Encode.* The container is cut into fixed-size blocks or symbols, and the erasure code turns a sequence number into one coded block.
 + *Frame.* A header that describes the whole stream is put in front of every coded block, so that any single frame tells a receiver everything it needs to start.
 + *Receive.* The receiver classifies each frame, feeds it to the decoder of its stream, and, when the decoder completes, checks FNV-1a over the container and SHA-256 over the file before handing the file out.
@@ -57,4 +58,4 @@ Fountain codes for one-way bulk delivery go back to Byers, Luby, Mitzenmacher an
 
 == Licenses
 
-`decimen` follows the `protocol.ts` and `fountain.ts` of Decimen Optical Transfer, which is AGPL-3.0-or-later, so it is licensed AGPL-3.0-or-later too. Every other crate is MIT OR Apache-2.0. Those crates depend on `decimen`, though, so a program built from them includes AGPL code; @app-issues says what that means.
+`decimen` follows the `protocol.ts` and `fountain.ts` of Decimen Optical Transfer, which is AGPL-3.0-or-later, so it is licensed AGPL-3.0-or-later too. Every other crate is MIT OR Apache-2.0. `lucifer` contains no `decimen` code. `optic` includes the Decimen codec through a default feature, so a program built from it with that feature includes AGPL code; @app-issues says what that means.
