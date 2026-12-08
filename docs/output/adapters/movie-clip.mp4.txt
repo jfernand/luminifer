@@ -1,4 +1,4 @@
-lucifer: Kt = 18, Z = 1, session 0x41ff
-wrote $TMP/clip.mp4: 8 frames of 1480x1480 at 15 fps (0.5 s, 504326 bytes, 32 QR codes of 2953 bytes)
+luminifer: Kt = 18, Z = 1, session 0x9514
+wrote $TMP/clip.mp4: 8 frames of 1480x1480 at 15 fps (0.5 s, 502721 bytes, 32 QR codes of 2953 bytes)
 received after 5 movie frames
 wrote $TMP/m-clip.mp4/blob.bin (50000 bytes, application/octet-stream, SHA-256 verified)

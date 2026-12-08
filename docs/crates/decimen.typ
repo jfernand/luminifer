@@ -7,7 +7,7 @@ The `decimen` crate contains a reimplementation of the Decimen wire format, vers
 #spec(
   ("Source", [#repo("crates/decimen/src/"), 10 files, 2,691 lines with their unit tests]),
   ("Depends on", [`sha2`, `miniz_oxide`, `crc32fast`, all without `std`]),
-  ("Used by", [`lucifer` (the `container` and `hash` modules)]),
+  ("Used by", [`luminifer` (the `container` and `hash` modules)]),
   ("Tests", [30 unit tests, 3 conformance tests against DOT (@app-conformance), 1 doc test]),
 )
 
@@ -310,7 +310,7 @@ test codec::encoder::tests::encoded_stream_matches_upstream_fingerprints ... ok
 test frame::tests::canonical_frame_is_byte_exact ... ok
 test frame::tests::classification_vectors ... ok
 test receiver::tests::hostile_geometry_is_refused_before_allocating ... ok
-test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
 test decodes_typescript_gzip_stream_with_loss ... ok
 test upstream_transfer_conformance ... ok
 ```]

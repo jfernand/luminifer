@@ -1,4 +1,4 @@
-$ cargo run -q --release -p lucifer --example aliasing
+$ cargo run -q --release -p luminifer --example aliasing
 | group g | loss pattern | LT emitted (k = 18) | RQ emitted (Kt) |
 |---|---|---|---|
 | 1 | lose frames 1..1 of every 3 | 169 | 27 (Kt = 18) |

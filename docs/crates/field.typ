@@ -2,7 +2,7 @@
 
 = Field results <field>
 
-Everything before this chapter ran on rendered images. This one is a phone and two cameras on 2026-11-28. An iPhone played a movie of this report as a lucifer stream: 500-byte frames (QR version 15 at level L), one code per frame, 10 frames a second, 616 symbols in all, an H.264 MP4 of 92.6 seconds made with `optic-movie` (@adapters). The phone fetched it from the laptop over its USB cable. A laptop camera, and then an inspection camera, read it with `optic-cam`. The runs could not be scripted, so their outputs were saved as they happened; @app-method says how.
+Everything before this chapter ran on rendered images. This one is a phone and two cameras on 2026-11-28. An iPhone played a movie of this report as a luminifer stream: 500-byte frames (QR version 15 at level L), one code per frame, 10 frames a second, 616 symbols in all, an H.264 MP4 of 92.6 seconds made with `optic-movie` (@adapters). `luminifer` was called `lucifer` then, and the run logs use that name. The phone fetched it from the laptop over its USB cable. A laptop camera, and then an inspection camera, read it with `optic-cam`. The runs could not be scripted, so their outputs were saved as they happened; @app-method says how.
 
 == Eight transfers
 

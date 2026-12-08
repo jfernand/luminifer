@@ -1,5 +1,5 @@
-$ cargo test --release -p lucifer -- --test-threads=1
-     Running unittests src/lib.rs (/data/cargo-build/release/build/lucifer/638cafbd4012a284/out/lucifer-638cafbd4012a284)
+$ cargo test --release -p luminifer -- --test-threads=1
+     Running unittests src/lib.rs (/data/cargo-build/release/build/luminifer/22677d7c7c013195/out/luminifer-22677d7c7c013195)
 test codec::tests::clean_sweep_needs_exactly_kt ... ok
 test codec::tests::heavy_loss_still_costs_almost_nothing_in_symbols ... ok
 test codec::tests::multiple_source_blocks ... ok
@@ -18,15 +18,15 @@ test frame::tests::classification ... ok
 test frame::tests::decimen_frames_are_named_not_decoded ... ok
 test frame::tests::partition_matches_rfc ... ok
 test hash::tests::published_vectors ... ok
-test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
-     Running tests/receiver.rs (/data/cargo-build/release/build/lucifer/ea68feddea759b65/out/receiver-ea68feddea759b65)
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+     Running tests/receiver.rs (/data/cargo-build/release/build/luminifer/dafb50f7a8cd6d82/out/receiver-dafb50f7a8cd6d82)
 test corruption_is_caught ... ok
 test dot_style_transfer_over_loss ... ok
 test ignorable_flags_and_rejections ... ok
 test restart_and_finished_streams ... ok
 test snippets_ride_deflated ... ok
 test version_1_frames_are_named_as_older ... ok
-test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
-   Doc-tests lucifer
-test crates/lucifer/src/lib.rs - (line 19) ... ok
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+   Doc-tests luminifer
+test crates/luminifer/src/lib.rs - (line 19) ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

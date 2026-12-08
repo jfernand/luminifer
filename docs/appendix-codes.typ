@@ -55,7 +55,7 @@ A *systematic* code sends the source symbols themselves among the encoded ones, 
 
 Raptor codes @shokrollahi2006raptor put a *precode* in front of an LT code. The source symbols are first extended, by a high-rate code, into somewhat more *intermediate* symbols, and an LT code with a constant average degree is run on those. The LT stage then only needs to recover most of the intermediate symbols, which a constant degree can do, and the precode recovers the rest. Encoding and decoding take linear time, and the overhead is small and fixed rather than growing with $k$.
 
-RaptorQ @rfc6330 is the second standardised Raptor code, after R10 @rfc5053. Its precode mixes sparse binary (LDPC) rows with dense rows over $"GF"(256)$ (HDPC), and its decoder solves the resulting linear system by *inactivation decoding*: peeling as far as it goes, then Gaussian elimination over a small set of "inactivated" symbols. It is systematic. A source block holds up to 56,403 symbols, and an object up to 256 blocks. Its failure probability is what makes it *near-MDS*: a compliant decoder given $K'$ symbols, the block's $K$ padded up to a table size, must fail at most once in 100 times, given $K' + 1$ once in 10,000, and given $K' + 2$ once in a million (RFC 6330, §5.8). In @measurements and @field, `lucifer` completed with exactly $K$ symbols, or at most 1.1% more where a file was split into two blocks.
+RaptorQ @rfc6330 is the second standardised Raptor code, after R10 @rfc5053. Its precode mixes sparse binary (LDPC) rows with dense rows over $"GF"(256)$ (HDPC), and its decoder solves the resulting linear system by *inactivation decoding*: peeling as far as it goes, then Gaussian elimination over a small set of "inactivated" symbols. It is systematic. A source block holds up to 56,403 symbols, and an object up to 256 blocks. Its failure probability is what makes it *near-MDS*: a compliant decoder given $K'$ symbols, the block's $K$ padded up to a table size, must fail at most once in 100 times, given $K' + 1$ once in 10,000, and given $K' + 2$ once in a million (RFC 6330, §5.8). In @measurements and @field, `luminifer` completed with exactly $K$ symbols, or at most 1.1% more where a file was split into two blocks.
 
 == The codes compared
 
@@ -64,5 +64,5 @@ RaptorQ @rfc6330 is the second standardised Raptor code, after R10 @rfc5053. Its
   [Reed–Solomon], [any $k$ (MDS)], [fixed, $n <= 255$ over GF(256)], [$O(k^2)$ field operations], [inside each QR code, against errors],
   [LT, robust soliton], [$k + O(sqrt(k) ln^2(k \/ delta))$], [none], [peeling, $O(k ln(k \/ delta))$ XORs], [DOT's wire v1, no longer sent],
   [LT carousel], [$k$ on a clean sweep, more under loss], [none], [peeling, degrees 4–24], [`decimen`],
-  [RaptorQ], [$K'$, rarely $K' + 1$ or $+ 2$], [none], [inactivation, about linear], [`lucifer`, through `raptorq`],
+  [RaptorQ], [$K'$, rarely $K' + 1$ or $+ 2$], [none], [inactivation, about linear], [`luminifer`, through `raptorq`],
 )

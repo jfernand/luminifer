@@ -1,2 +1,0 @@
-lucifer: Kt = 18, Z = 1, session 0xaffb
-wrote 8 images of 1480x1480 px (QR Normal(40)) to /tmp/tmp.LLtxJ6uSgo/lucifer

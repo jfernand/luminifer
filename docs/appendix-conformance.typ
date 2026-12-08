@@ -27,4 +27,4 @@ from-rust.txt text/plain gzip 43890 sha ok: true
 
 *Byte identity.* The first 400 frames of DOT's 300 KB conformance transfer, as made by the TypeScript sender, hash to FNV-1a `0x65392713`. `upstream_transfer_conformance` asserts that `decimen`'s sender produces the same hash, which pins the container, the header, the carousel and the XOR order at once. It can hold only because the noise isn't compressed: `decimen`'s gzip output differs from the browser's, byte for byte, though each side reads the other's.
 
-The `lucifer` crate has nothing to conform to: there is no other implementation of its format. Its canonical frame is pinned by `frame::tests::canonical_frame_is_byte_exact`, and its encoder by the round trips of `codec::tests`.
+The `luminifer` crate has nothing to conform to: there is no other implementation of its format. Its canonical frame is pinned by `frame::tests::canonical_frame_is_byte_exact`, and its encoder by the round trips of `codec::tests`.

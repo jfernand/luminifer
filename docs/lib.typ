@@ -4,7 +4,7 @@
 
 // Every listing is from this commit (or from the working tree while `pinned` is "worktree").
 // check-snippets.py compares them with it. The workspace has no remote yet, so no links.
-#let pinned = "65a875b"
+#let pinned = "985704a"
 #let repo-url = none
 #let repo(path) = raw(path)
 

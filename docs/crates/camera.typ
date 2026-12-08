@@ -112,9 +112,9 @@ Light minus dark is the contrast the scanner separates modules with. Together wi
 
 == What optic-cam shows
 
-The preview shows the camera image with each code outlined, green when it decoded and red when it was found but didn't, and labelled with its meter. Beside it is a block map: one cell per source block (Decimen) or source symbol (lucifer), in file order, green when it arrived directly, blue when it was recovered from repair frames, grey while missing. The decoders gained the bookkeeping for this: a Decimen block is "received" when a sweep frame carried it alone (@crate-decimen), and lucifer reports its source symbols:
+The preview shows the camera image with each code outlined, green when it decoded and red when it was found but didn't, and labelled with its meter. Beside it is a block map: one cell per source block (Decimen) or source symbol (luminifer), in file order, green when it arrived directly, blue when it was recovered from repair frames, grey while missing. The decoders gained the bookkeeping for this: a Decimen block is "received" when a sweep frame carried it alone (@crate-decimen), and luminifer reports its source symbols:
 
-#srcfile("crates/lucifer/src/codec/decoder.rs", lines: ((79, 94),))[```rust
+#srcfile("crates/luminifer/src/codec/decoder.rs", lines: ((79, 94),))[```rust
 pub fn symbol_states(&self) -> Vec<BlockState> {
     let mut out = Vec::with_capacity(self.geometry.total_symbols() as usize);
     for (b, block) in self.blocks.iter().enumerate() {
@@ -133,7 +133,7 @@ pub fn symbol_states(&self) -> Vec<BlockState> {
 }
 ```]
 
-#figure(image("../figures/block-maps.png", width: 100%), caption: [Block maps of a simulated transfer of this report with 30% of frames lost, Decimen above and lucifer below, after 100 and 226 frames and at completion. Both receive the same 208 blocks directly. Decimen's peeling recovers the other 94 at the very end, after 380 frames. lucifer's solve recovers them in one step at 302, the minimum.]) <fig-block-maps>
+#figure(image("../figures/block-maps.png", width: 100%), caption: [Block maps of a simulated transfer of this report with 30% of frames lost, Decimen above and luminifer below, after 100 and 226 frames and at completion. Both receive the same 208 blocks directly. Decimen's peeling recovers the other 94 at the very end, after 380 frames. luminifer's solve recovers them in one step at 302, the minimum.]) <fig-block-maps>
 
 Under the preview, a strip carries the numbers in a monospace font, every field a fixed width so nothing moves as values change. It shows symbols received next to blocks known (received plus recovered), the current rate, the counts of the block map, the camera and scan rates, the frame's level and the codes read. Symbols and blocks known differ for a reason: with RaptorQ, repair symbols count as they arrive, but reveal no block until the final solve.
 
@@ -173,7 +173,7 @@ PNG encoding is slow, so the snitch writes on its own thread, drops frames rathe
 #output(title: "cargo test -p optic-camera (excerpt)")[```
 test meter::tests::separates_dark_and_light ... ok
 test snitch::tests::saves_baseline_undecoded_and_drought_frames ... ok
-test receives_a_lucifer_movie_through_a_simulated_camera ... ok
+test receives_a_luminifer_movie_through_a_simulated_camera ... ok
 test breaking_stops_the_pipeline ... ok
 ```]
 

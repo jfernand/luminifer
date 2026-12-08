@@ -1,2 +1,2 @@
-lucifer: Kt = 18, Z = 1, session 0x8ad5
+luminifer: Kt = 18, Z = 1, session 0x602a
 shown 80 images in 4 s (0 late)

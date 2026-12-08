@@ -1,8 +1,8 @@
-$ cargo build --release -p lucifer --no-default-features --target thumbv7em-none-eabihf
+$ cargo build --release -p luminifer --no-default-features --target thumbv7em-none-eabihf
 warning: crates/decimen/Cargo.toml: only one of `license` or `license-file` is necessary
 `license` should be used if the package license can be expressed with a standard SPDX expression.
 `license-file` should be used if the package uses a non-standard license.
 See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
 warning: `decimen` (manifest) generated 1 warning
-   Compiling lucifer v0.1.0 (/data/RustroverProjects/decimen/crates/lucifer)
-    Finished `release` profile [optimized] target(s) in 5.54s
+   Compiling luminifer v0.1.0 (/data/RustroverProjects/decimen/crates/luminifer)
+    Finished `release` profile [optimized] target(s) in 1.00s

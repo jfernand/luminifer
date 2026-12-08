@@ -2,7 +2,7 @@
 
 = Adapters <adapters>
 
-The codecs stop at frame bytes. Four crates take them the rest of the way to light and back. The `optic` crate turns frames into QR symbols and greyscale images, and finds and decodes QR codes in images, for either codec. The `optic-window` crate shows a stream live in a window. The `optic-movie` crate writes a stream as a movie file, and plays movie files back into a receiver. Each of these comes with a command-line tool. The `optic-web` crate puts lucifer in a web browser.
+The codecs stop at frame bytes. Four crates take them the rest of the way to light and back. The `optic` crate turns frames into QR symbols and greyscale images, and finds and decodes QR codes in images, for either codec. The `optic-window` crate shows a stream live in a window. The `optic-movie` crate writes a stream as a movie file, and plays movie files back into a receiver. Each of these comes with a command-line tool. The `optic-web` crate puts luminifer in a web browser.
 
 #spec(
   ("Source", [#repo("crates/optic/"), 1,510 lines · #repo("crates/optic-movie/"), 494 lines · #repo("crates/optic-window/"), 595 lines · #repo("crates/optic-web/"), 401 lines, with their tests]),
@@ -77,15 +77,15 @@ pub fn detect(width: usize, height: usize, luma: &[u8]) -> Vec<Detection> {
 }
 ```]
 
-`Scanner` routes each payload by its magic. `0xD1 0x4C` goes to a lucifer receiver; everything else goes to a Decimen receiver, whose `classify` rejects foreign codes silently. One scanner therefore receives either codec, and ignores URLs and shop signs. `AnyEvent` gives the file, a message to show (rejections that speak, and failures), or progress.
+`Scanner` routes each payload by its magic. `0xD1 0x4C` goes to a luminifer receiver; everything else goes to a Decimen receiver, whose `classify` rejects foreign codes silently. One scanner therefore receives either codec, and ignores URLs and shop signs. `AnyEvent` gives the file, a message to show (rejections that speak, and failures), or progress.
 
 #output(title: "cargo test -p optic (excerpt)")[```
 test decimen_at_version_40 ... ok
 test every_code_in_a_2x2_version_40_grid_decodes ... ok
-test lucifer_grid_of_four_with_dropped_images ... ok
+test luminifer_grid_of_four_with_dropped_images ... ok
 test mixed_codecs_and_foreign_codes_in_one_scanner ... ok
 test survives_a_degraded_capture ... ok
-test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.91s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.83s
 ```]
 
 `survives_a_degraded_capture` scales each image to three quarters with a box filter, squeezes it into grey levels 40 to 200, and adds noise of up to 12 levels. `rqrr` stopped finding codes at about 30 levels of noise on top of the same blur and contrast. A real camera's noise after its own processing is usually lower, but this is a simulation, not a camera.
@@ -99,7 +99,7 @@ received after 5 images, 18 codes
 identical: yes
 ```]
 
-The first is Decimen (`k` = 18), the second lucifer (`Kt` = 18). lucifer completed on exactly the 18th code it saw.
+The first is Decimen (`k` = 18), the second luminifer (`Kt` = 18). luminifer completed on exactly the 18th code it saw.
 
 == A live window
 
@@ -125,11 +125,11 @@ if !self.paused && now >= self.next_at {
 
 The timer is not tied to the display's vertical sync. A frame can therefore stay up one refresh more or less than its share. DOT's advice stands: at least two refreshes per frame, which means 30 frames a second or fewer on a 60 Hz display. `optic-show` defaults to 15. `Space` pauses, `F` toggles fullscreen, and `Esc` quits.
 
-#output(title: "optic-show --codec lucifer --codes 4 --fps 20 --exit-after 4")[```
+#output(title: "optic-show --codec luminifer --codes 4 --fps 20 --exit-after 4")[```
 shown 80 images in 4 s (0 late)
 ```]
 
-Separately, a screenshot of the live window, taken with ImageMagick's `import` while it showed a four-code lucifer stream, decoded to four frames with `optic recv`. That run was not recorded by `record.sh`, since it depends on the desktop.
+Separately, a screenshot of the live window, taken with ImageMagick's `import` while it showed a four-code luminifer stream, decoded to four frames with `optic recv`. That run was not recorded by `record.sh`, since it depends on the desktop.
 
 == Movies
 
@@ -143,14 +143,14 @@ Separately, a screenshot of the live window, taken with ImageMagick's `import` w
 
 Frames go to `ffmpeg` as raw greyscale on a pipe, so the crate needs no video library. The image is padded with white to even dimensions, which 4:2:0 chroma requires. Since the codes are grey, chroma subsampling loses nothing. Lossy settings are the default because lossless H.264 requires the High 4:4:4 Predictive profile, which many hardware players lack.
 
-How long a movie should be depends on the codec. One Decimen cycle, `2k` frames, loops cleanly, as DOT's export does. lucifer has no cycle, so its movie should simply be long enough: `AnySender::finite_frames` is 1.5 times `Kt`, which survives a third of the frames being missed in one pass.
+How long a movie should be depends on the codec. One Decimen cycle, `2k` frames, loops cleanly, as DOT's export does. luminifer has no cycle, so its movie should simply be long enough: `AnySender::finite_frames` is 1.5 times `Kt`, which survives a third of the frames being missed in one pass.
 
 `read_movie` plays a movie back, APNG through the `image` crate and everything else through `ffmpeg`, and `receive_movie` feeds it to a `Scanner`:
 
-#output(title: "optic-movie encode, then decode (lucifer, four codes per frame)")[```
-wrote $TMP/loop.apng: 8 frames of 1480x1480 at 15 fps (0.5 s, 406885 bytes, 32 QR codes of 2953 bytes)
+#output(title: "optic-movie encode, then decode (luminifer, four codes per frame)")[```
+wrote $TMP/loop.apng: 8 frames of 1480x1480 at 15 fps (0.5 s, 407552 bytes, 32 QR codes of 2953 bytes)
 received after 5 movie frames
-wrote $TMP/clip.mp4: 8 frames of 1480x1480 at 15 fps (0.5 s, 504326 bytes, 32 QR codes of 2953 bytes)
+wrote $TMP/clip.mp4: 8 frames of 1480x1480 at 15 fps (0.5 s, 502721 bytes, 32 QR codes of 2953 bytes)
 received after 5 movie frames
 ```]
 
@@ -158,9 +158,9 @@ The test suite also round-trips Decimen through APNG and MP4, lossless MKV, and 
 
 == In the browser <optic-web>
 
-The `optic-web` crate compiles lucifer and `optic` to WebAssembly, through `wasm-bindgen`, for a static website with two pages. The send page packs a file and draws its QR codes on a canvas, one after another. The receive page opens the camera, finds and decodes codes, and downloads the file once its SHA-256 checks. Nothing is uploaded: the file goes from screen to camera, and both ends run in the browser.
+The `optic-web` crate compiles luminifer and `optic` to WebAssembly, through `wasm-bindgen`, for a static website with two pages. The send page packs a file and draws its QR codes on a canvas, one after another. The receive page opens the camera, finds and decodes codes, and downloads the file once its SHA-256 checks. Nothing is uploaded: the file goes from screen to camera, and both ends run in the browser.
 
-The crate builds `optic` without its `decimen` feature, so the page carries lucifer only, and no AGPL code. Without that feature `optic`'s `Scanner` sends every frame to lucifer's receiver, which names a Decimen frame and ignores anything else. `optic` owns the `File` and `BlockState` types its adapters see, so they don't depend on which codec is compiled in.
+The crate builds `optic` without its `decimen` feature, so the page carries luminifer only, and no AGPL code. Without that feature `optic`'s `Scanner` sends every frame to luminifer's receiver, which names a Decimen frame and ignores anything else. `optic` owns the `File` and `BlockState` types its adapters see, so they don't depend on which codec is compiled in.
 
 JavaScript keeps the DOM, the timer and the camera; the crate's interface is numbers, strings and byte arrays. `u64` counters are returned as `u32`, since a `u64` reaches JavaScript as a `BigInt`, which doesn't mix with ordinary numbers. `scan_rgba` keeps no state, so a pool of Web Workers can run it on several camera frames at once. Each worker takes the newest frame when it is free, as `optic-cam`'s scanner threads do, so a slow scan skips frames rather than queueing them. One `WebReceiver` on the page's thread takes every result:
 
@@ -185,11 +185,11 @@ pub fn scan_rgba(width: usize, height: usize, rgba: &[u8]) -> Vec<u8> {
 }
 ```]
 
-The receive page reports the speed in bytes of the packed container per second, counting only useful symbols, over the last 3 seconds and since the first code. In headless Chrome, with a fake camera playing a recorded lucifer stream, a 29.3 KB file arrived byte-identical in 6.1 s, at 4.8 KB/s on average. That run was not recorded by `record.sh`, and no phone has been measured yet.
+The receive page reports the speed in bytes of the packed container per second, counting only useful symbols, over the last 3 seconds and since the first code. In headless Chrome, with a fake camera playing a recorded luminifer stream, a 29.3 KB file arrived byte-identical in 6.1 s, at 4.8 KB/s on average. That run was not recorded by `record.sh`, and no phone has been measured yet.
 
 #takeaways(
-  [The `optic` crate works with either codec: frames to QR images and back, with one `Scanner` that routes Decimen and lucifer frames by magic and stays silent on everything else.],
+  [The `optic` crate works with either codec: frames to QR images and back, with one `Scanner` that routes Decimen and luminifer frames by magic and stays silent on everything else.],
   [`rqrr` can misgroup finder patterns between neighbouring codes; the scanner rescans in crops when any grid fails, and grids of four version-40 codes then decoded in full.],
   [The window and the movie writer are thin: a timer and a pixel buffer, and a pipe to `ffmpeg`. Both round-trip real files.],
-  [`optic-web` runs lucifer in a browser, without the Decimen codec, so the website contains no AGPL code.],
+  [`optic-web` runs luminifer in a browser, without the Decimen codec, so the website contains no AGPL code.],
 )

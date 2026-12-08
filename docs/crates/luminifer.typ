@@ -77,7 +77,7 @@ The stream identity is the session id, `payloadFnv`, the OTI and the critical fl
 
 == The code
 
-`codec::Encoder::new` chooses `Z` as the fewest blocks of at most `max_block_symbols` symbols each, 8,192 by default, and builds one `raptorq::SourceBlockEncoder` per block. That constructor does the expensive part, generating each block's intermediate symbols, and it took 130 ms for a 32 MiB container in @measurements. After that, symbols are cheap and random-access. The sender's schedule interleaves blocks round-robin, and walks each block's ESIs upward: first its `K` source symbols, then repair symbols forever.
+`codec::Encoder::new` chooses `Z` as the fewest blocks of at most `max_block_symbols` symbols each, 8,192 by default, and builds one `raptorq::SourceBlockEncoder` per block. That constructor does the expensive part, generating each block's intermediate symbols, and it took 197 ms for a 32 MiB container in @measurements. After that, symbols are cheap and random-access. The sender's schedule interleaves blocks round-robin, and walks each block's ESIs upward: first its `K` source symbols, then repair symbols forever.
 
 #srcfile("crates/luminifer/src/codec/encoder.rs", lines: ((67, 70),))[```rust
 pub fn payload_id(&self, seq: u32) -> (u8, u32) {
@@ -191,7 +191,7 @@ test container::tests::damaged_containers_are_refused ... ok
 test frame::tests::decimen_frames_are_named_not_decoded ... ok
 test dot_style_transfer_over_loss ... ok
 test version_1_frames_are_named_as_older ... ok
-test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 ```]
 
 `dot_style_transfer_over_loss` runs DOT's conformance scenario, 300 KB of noise in 2,953-byte frames with the same deterministic 15% loss, on the luminifer wire, and asserts that the receiver completes within `Kt + 2` frames. Decimen's version of the test allows 1.3 times `k`.

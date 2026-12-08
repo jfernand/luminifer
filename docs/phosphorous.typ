@@ -15,7 +15,7 @@
     phosphorous is a Rust workspace of seven crates and about 10,400 lines that move a file from
     one device to another through a screen and a camera. `decimen` reimplements the
     wire format of Decimen Optical Transfer, a web application that streams a file as
-    animated QR codes protected by a Luby-transform fountain code. `lucifer` keeps
+    animated QR codes protected by a Luby-transform fountain code. `luminifer` keeps
     everything above the erasure code and replaces the code with RaptorQ. Three adapters
     turn either codec's frames into QR codes in a live window, in a movie file, or in
     PNG images, and read them back; a fourth receives them through a camera, with the
@@ -53,7 +53,7 @@
 #include "crates/decimen.typ"
 
 #show: part.with("II", "RaptorQ", [The same transfer with a near-MDS code: a new header for RFC 6330's parameters, and the same container and verification above it.])
-#include "crates/lucifer.typ"
+#include "crates/luminifer.typ"
 
 #show: part.with("III", "Adapters", [QR codes on a screen, in a movie, and in images, for either codec, and a scanner that reads both.])
 #include "crates/adapters.typ"
