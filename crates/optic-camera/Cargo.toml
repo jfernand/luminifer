@@ -5,8 +5,8 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 authors.workspace = true
-description = "Camera adapter for optic: receive a decimen or lucifer stream through a V4L2 camera"
-keywords = ["qr", "camera", "v4l2", "decimen", "lucifer"]
+description = "Camera adapter for optic: receive a decimen or luminifer stream through a V4L2 camera"
+keywords = ["qr", "camera", "v4l2", "decimen", "luminifer"]
 categories = ["multimedia::video", "hardware-support"]
 
 [dependencies]
@@ -22,4 +22,4 @@ fontdb.workspace = true
 v4l.workspace = true
 
 [dev-dependencies]
-lucifer.workspace = true
+luminifer.workspace = true

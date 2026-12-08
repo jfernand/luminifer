@@ -5,13 +5,13 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 authors.workspace = true
-description = "QR adapter for the decimen and lucifer codecs: frames to QR images and back"
-keywords = ["qr", "decimen", "lucifer", "air-gap", "optical"]
+description = "QR adapter for the decimen and luminifer codecs: frames to QR images and back"
+keywords = ["qr", "decimen", "luminifer", "air-gap", "optical"]
 categories = ["encoding", "multimedia::images"]
 
 [features]
 default = ["image", "decimen"]
-# The Decimen LT codec, alongside lucifer. The `decimen` crate is
+# The Decimen LT codec, alongside luminifer. The `decimen` crate is
 # AGPL-3.0-or-later; without this feature nothing of it is built in.
 decimen = ["dep:decimen"]
 # PNG/image-crate conversions, and the `optic` command-line tool.
@@ -19,7 +19,7 @@ image = ["dep:image"]
 
 [dependencies]
 decimen = { workspace = true, optional = true }
-lucifer.workspace = true
+luminifer.workspace = true
 qrcode.workspace = true
 rqrr.workspace = true
 image = { workspace = true, optional = true }

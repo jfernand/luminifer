@@ -80,7 +80,7 @@ pub fn transmitter(o: &Args, file: &str) -> Result<Transmitter<AnySender>, Strin
     #[cfg(feature = "decimen")]
     let default_codec = CodecChoice::Decimen;
     #[cfg(not(feature = "decimen"))]
-    let default_codec = CodecChoice::Lucifer;
+    let default_codec = CodecChoice::Luminifer;
     let codec: CodecChoice = o.parsed("codec", default_codec)?;
     let sender = AnySender::from_file(
         codec,

@@ -5,8 +5,8 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 authors.workspace = true
-description = "Live display adapter for optic: shows a decimen or lucifer stream as QR codes in a window"
-keywords = ["qr", "winit", "decimen", "lucifer", "air-gap"]
+description = "Live display adapter for optic: shows a decimen or luminifer stream as QR codes in a window"
+keywords = ["qr", "winit", "decimen", "luminifer", "air-gap"]
 categories = ["gui", "multimedia::images"]
 
 [dependencies]

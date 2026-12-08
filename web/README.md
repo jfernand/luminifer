@@ -1,6 +1,6 @@
 # lucifer.casaroja.es
 
-A static site that sends and receives files with lucifer, in the browser.
+A static site that sends and receives files with luminifer, in the browser.
 
 - `site/`: the pages. `send.html` plays a file as QR codes; `receive.html` reads them from the
   camera and downloads the file. Plain HTML, CSS and JavaScript modules, no bundler.

@@ -8,7 +8,7 @@
 //! H.264, WebM with VP9.
 //!
 //! How many frames: a Decimen movie of one carousel cycle loops cleanly. A
-//! lucifer stream doesn't cycle, so its movie should simply be long enough:
+//! luminifer stream doesn't cycle, so its movie should simply be long enough:
 //! [`optic::AnySender::finite_frames`] gives 1.5 × Kt, which survives a third
 //! of the frames being missed on one pass.
 

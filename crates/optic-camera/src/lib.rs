@@ -1,4 +1,4 @@
-//! Camera adapter for `optic`: receive a Decimen or lucifer stream through a
+//! Camera adapter for `optic`: receive a Decimen or luminifer stream through a
 //! camera.
 //!
 //! [`pipeline::run`] captures frames on one thread, finds and decodes QR

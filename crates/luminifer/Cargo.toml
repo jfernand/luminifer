@@ -1,5 +1,5 @@
 [package]
-name = "lucifer"
+name = "luminifer"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

@@ -12,7 +12,7 @@ rust-version = "1.85"
 
 [workspace.dependencies]
 decimen = { path = "crates/decimen" }
-lucifer = { path = "crates/lucifer" }
+luminifer = { path = "crates/luminifer" }
 optic = { path = "crates/optic" }
 optic-window = { path = "crates/optic-window" }
 crc32fast = { version = "1.5.6", default-features = false }

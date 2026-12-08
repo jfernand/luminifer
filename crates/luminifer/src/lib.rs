@@ -5,7 +5,7 @@
 //! verification by FNV-1a over the container and SHA-256 over the file, and a
 //! sans-io [`Sender`] / [`Receiver`] API. It has its own file container
 //! ([`container`]) and depends on no `decimen` code. What changes is the erasure code and therefore the wire format (see
-//! [`frame`]): lucifer frames carry RaptorQ's object transmission information
+//! [`frame`]): luminifer frames carry RaptorQ's object transmission information
 //! and an `(SBN, ESI)` payload id, under their own magic, so the two formats
 //! never confuse each other.
 //!
@@ -17,7 +17,7 @@
 //! linear system over GF(256) per block instead of XOR peeling.
 //!
 //! ```
-//! use lucifer::{Event, Receiver, Sender, SenderConfig};
+//! use luminifer::{Event, Receiver, Sender, SenderConfig};
 //!
 //! let sender = Sender::from_file("hi.txt", "text/plain", b"hello, light",
 //!     SenderConfig { session_id: 7, ..Default::default() }).unwrap();

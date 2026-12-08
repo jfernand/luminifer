@@ -10,13 +10,13 @@ use optic_movie::{MovieConfig, receive_movie, write_movie};
 const USAGE: &str = "\
 usage:
   optic-movie encode [options] FILE MOVIE   MOVIE: .apng, .mp4, .mov, .mkv or .webm
-      --codec decimen|lucifer               erasure code (default decimen)
+      --codec decimen|luminifer               erasure code (default decimen)
       --frame-bytes N                       bytes per QR code (default 2953)
       --codes N                             QR codes per frame (default 1)
       --px N                                pixels per module (default 4)
       --fps N                               frames per second (default 10)
       --frames N                            movie frames (default: one Decimen cycle,
-                                            which loops cleanly, or 1.5 x Kt for lucifer)
+                                            which loops cleanly, or 1.5 x Kt for luminifer)
       --lossless                            lossless H.264/VP9 (less widely playable)
   optic-movie decode [--out DIR] MOVIE      play MOVIE into a receiver; write the file";
 

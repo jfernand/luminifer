@@ -56,14 +56,14 @@ fn decimen_at_version_40() {
 }
 
 #[test]
-fn lucifer_grid_of_four_with_dropped_images() {
+fn luminifer_grid_of_four_with_dropped_images() {
     let body = noise(40_000, 2);
-    let config = lucifer::SenderConfig {
+    let config = luminifer::SenderConfig {
         frame_bytes: 1465,
         session_id: 9,
         ..Default::default()
     };
-    let s = lucifer::Sender::from_file("b.bin", "", &body, config).unwrap();
+    let s = luminifer::Sender::from_file("b.bin", "", &body, config).unwrap();
     let layout = Layout {
         columns: 2,
         ..Layout::default()
@@ -117,11 +117,11 @@ fn survives_a_degraded_capture() {
 fn best_mask_and_binary_that_looks_like_kanji() {
     // 0x93 0xe5 etc. are valid Shift JIS pairs; byte mode must carry them verbatim.
     let body: Vec<u8> = (0..3000).map(|i| [0x93, 0xe5, 0x88, 0x9f][i % 4]).collect();
-    let s = lucifer::Sender::from_file(
+    let s = luminifer::Sender::from_file(
         "d.bin",
         "application/octet-stream",
         &body,
-        lucifer::SenderConfig {
+        luminifer::SenderConfig {
             frame_bytes: 600,
             session_id: 5,
             ..Default::default()
@@ -152,9 +152,9 @@ fn mixed_codecs_and_foreign_codes_in_one_scanner() {
         },
     )
     .unwrap();
-    let l = lucifer::Sender::from_snippet(
-        "from lucifer",
-        lucifer::SenderConfig {
+    let l = luminifer::Sender::from_snippet(
+        "from luminifer",
+        luminifer::SenderConfig {
             frame_bytes: 300,
             session_id: 1,
             ..Default::default()
@@ -193,7 +193,7 @@ fn mixed_codecs_and_foreign_codes_in_one_scanner() {
         }
     }
     got.sort();
-    assert_eq!(got, ["from decimen", "from lucifer"]);
+    assert_eq!(got, ["from decimen", "from luminifer"]);
 }
 
 #[test]
@@ -231,11 +231,11 @@ fn every_code_in_a_2x2_version_40_grid_decodes() {
 
 #[test]
 fn the_completing_frame_counts_in_progress() {
-    let s = lucifer::Sender::from_file(
+    let s = luminifer::Sender::from_file(
         "p.bin",
         "",
         noise(3000, 6),
-        lucifer::SenderConfig {
+        luminifer::SenderConfig {
             frame_bytes: 300,
             session_id: 2,
             ..Default::default()

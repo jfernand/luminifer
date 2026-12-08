@@ -1,7 +1,7 @@
 //! Periodic loss in step with Decimen's carousel: frames a receiver must be
 //! shown when every third group of `g` consecutive frames is lost.
 //!
-//!     cargo run --release -p lucifer --example aliasing
+//!     cargo run --release -p luminifer --example aliasing
 
 use decimen::hash::SplitMix32;
 
@@ -11,8 +11,8 @@ fn main() {
     let c = decimen::container::pack("f", "", &body, Default::default())
         .unwrap()
         .container;
-    // lucifer reads only its own container, LCF1.
-    let lc = lucifer::container::pack("f", "", &body).unwrap();
+    // luminifer reads only its own container, LCF1.
+    let lc = luminifer::container::pack("f", "", &body).unwrap();
     println!(
         "| group g | loss pattern | LT emitted (k = {}) | RQ emitted (Kt) |",
         decimen::Sender::new(&c, Default::default()).unwrap().k()
@@ -31,17 +31,18 @@ fn main() {
         let mut rx = decimen::Receiver::default();
         let lt = (0..20_000u32)
             .find(|&s| !lost(s) && matches!(rx.receive(&d.frame(s)), decimen::Event::Completed(_)));
-        let l = lucifer::Sender::new(
+        let l = luminifer::Sender::new(
             &lc,
-            lucifer::SenderConfig {
+            luminifer::SenderConfig {
                 session_id: 9,
                 ..Default::default()
             },
         )
         .unwrap();
-        let mut rx = lucifer::Receiver::default();
-        let rq = (0..20_000u32)
-            .find(|&s| !lost(s) && matches!(rx.receive(&l.frame(s)), lucifer::Event::Completed(_)));
+        let mut rx = luminifer::Receiver::default();
+        let rq = (0..20_000u32).find(|&s| {
+            !lost(s) && matches!(rx.receive(&l.frame(s)), luminifer::Event::Completed(_))
+        });
         let show = |v: Option<u32>| v.map_or("never (20,000)".to_string(), |s| (s + 1).to_string());
         println!(
             "| {g} | lose frames {g}..{} of every {} | {} | {} (Kt = {}) |",

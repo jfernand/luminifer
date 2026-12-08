@@ -1,8 +1,8 @@
-//! The lucifer frame: a 21-byte self-describing header followed by one RaptorQ
+//! The luminifer frame: a 21-byte self-describing header followed by one RaptorQ
 //! encoding symbol.
 //!
 //! ```text
-//! 0  u8   magic 0xD1   ┐ together: "this is a lucifer frame"; 0xD1 0xC3 is
+//! 0  u8   magic 0xD1   ┐ together: "this is a luminifer frame"; 0xD1 0xC3 is
 //! 1  u8   magic 0x4C   ┘ Decimen's LT format, recognised and named
 //! 2  u8   version      gates parsing wholesale — 2
 //! 3  u8   flags        0x0F must-understand · 0xF0 safe to ignore
@@ -27,7 +27,7 @@ use core::fmt;
 pub const HEADER_LEN: usize = 21;
 /// Wire format version this crate speaks.
 /// Version 1 carried the `decimen` crate's `DCF2` container; version 2
-/// carries lucifer's own ([`crate::container`]).
+/// carries luminifer's own ([`crate::container`]).
 pub const WIRE_VERSION: u8 = 2;
 /// Flag bits a receiver must understand.
 pub const CRITICAL_FLAGS: u8 = 0x0f;
@@ -198,12 +198,12 @@ pub enum Rejection {
     Foreign,
     /// A Decimen LT-coded frame (`0xD1 0xC3`, or a legacy Decimen marker).
     DecimenStream,
-    /// A lucifer frame from an older wire version.
+    /// A luminifer frame from an older wire version.
     OlderSender {
         /// The sender's wire version.
         version: u8,
     },
-    /// A lucifer frame from a newer wire version.
+    /// A luminifer frame from a newer wire version.
     NewerSender {
         /// The sender's wire version.
         version: u8,
@@ -236,10 +236,10 @@ impl Rejection {
                 "That screen is sending a Decimen (LT) stream. This receiver reads RaptorQ streams only.",
             )),
             Self::OlderSender { version } => Some(format!(
-                "That screen is sending an older lucifer format (v{version}). Update the sender to send to this receiver."
+                "That screen is sending an older luminifer format (v{version}). Update the sender to send to this receiver."
             )),
             Self::NewerSender { version } => Some(format!(
-                "That screen is sending a newer lucifer format (v{version}). Update this app to receive it."
+                "That screen is sending a newer luminifer format (v{version}). Update this app to receive it."
             )),
             Self::UnsupportedFlags { .. } => Some(String::from(
                 "That stream uses a feature this version cannot read. Update this app to receive it.",
@@ -252,14 +252,14 @@ impl Rejection {
 impl fmt::Display for Rejection {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Foreign => f.write_str("not a lucifer frame"),
+            Self::Foreign => f.write_str("not a luminifer frame"),
             Self::DecimenStream => f.write_str("Decimen LT frame"),
-            Self::OlderSender { version } => write!(f, "older lucifer wire version v{version}"),
-            Self::NewerSender { version } => write!(f, "newer lucifer wire version v{version}"),
+            Self::OlderSender { version } => write!(f, "older luminifer wire version v{version}"),
+            Self::NewerSender { version } => write!(f, "newer luminifer wire version v{version}"),
             Self::UnsupportedFlags { flags } => {
                 write!(f, "unsupported critical flags {flags:#04x}")
             }
-            Self::Malformed => f.write_str("malformed lucifer frame"),
+            Self::Malformed => f.write_str("malformed luminifer frame"),
         }
     }
 }

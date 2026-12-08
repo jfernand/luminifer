@@ -1,4 +1,4 @@
-//! The lucifer container: a file's name, media type and bytes, packed into the
+//! The luminifer container: a file's name, media type and bytes, packed into the
 //! one payload that RaptorQ carries.
 //!
 //! ```text
@@ -97,7 +97,7 @@ impl fmt::Display for PackError {
         match self {
             Self::TooLarge { len } => write!(
                 f,
-                "file is {len} bytes; the most lucifer carries is {MAX_FILE_BYTES}"
+                "file is {len} bytes; the most luminifer carries is {MAX_FILE_BYTES}"
             ),
         }
     }
@@ -131,7 +131,7 @@ impl fmt::Display for UnpackError {
         f.write_str(match self {
             Self::Truncated => "container is truncated",
             Self::TrailingBytes => "container has trailing bytes",
-            Self::BadMagic => "not a lucifer container",
+            Self::BadMagic => "not a luminifer container",
             Self::UnknownFlags(_) => "container uses flags this version doesn't know",
             Self::BadText => "file name or media type is not UTF-8",
             Self::TooLarge => "container declares a file over the size limit",

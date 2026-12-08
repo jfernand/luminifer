@@ -47,7 +47,7 @@ fn roundtrip(codec: CodecChoice, ext: &str, lossless: bool) {
 #[test]
 fn apng_both_codecs() {
     roundtrip(CodecChoice::Decimen, "apng", false);
-    roundtrip(CodecChoice::Lucifer, "apng", false);
+    roundtrip(CodecChoice::Luminifer, "apng", false);
 }
 
 #[test]
@@ -57,7 +57,7 @@ fn h264_lossy_and_lossless() {
         return;
     }
     roundtrip(CodecChoice::Decimen, "mp4", false);
-    roundtrip(CodecChoice::Lucifer, "mkv", true);
+    roundtrip(CodecChoice::Luminifer, "mkv", true);
 }
 
 #[test]
@@ -66,5 +66,5 @@ fn vp9() {
         eprintln!("ffmpeg not installed; skipped");
         return;
     }
-    roundtrip(CodecChoice::Lucifer, "webm", false);
+    roundtrip(CodecChoice::Luminifer, "webm", false);
 }

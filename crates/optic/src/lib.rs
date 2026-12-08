@@ -1,4 +1,4 @@
-//! QR adapter for the `decimen` and `lucifer` codecs.
+//! QR adapter for the `decimen` and `luminifer` codecs.
 //!
 //! The codecs are sans-io: they turn files into frame bytes and frame bytes
 //! back into files. `optic` is the next layer out. It turns frames into QR
@@ -15,8 +15,8 @@
 //! ```
 //! use optic::{Layout, QrConfig, Scanner, Transmitter};
 //!
-//! let sender = lucifer::Sender::from_file("hi.txt", "text/plain", b"hello, light",
-//!     lucifer::SenderConfig { frame_bytes: 200, session_id: 3, ..Default::default() }).unwrap();
+//! let sender = luminifer::Sender::from_file("hi.txt", "text/plain", b"hello, light",
+//!     luminifer::SenderConfig { frame_bytes: 200, session_id: 3, ..Default::default() }).unwrap();
 //! let mut tx = Transmitter::new(sender, QrConfig::default(), Layout::default(), 1).unwrap();
 //! let mut rx = Scanner::new();
 //! let file = (0..).find_map(|tick| {

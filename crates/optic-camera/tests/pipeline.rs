@@ -67,13 +67,13 @@ fn camera(codec: CodecChoice, body: &[u8]) -> FakeCamera {
 }
 
 #[test]
-fn receives_a_lucifer_movie_through_a_simulated_camera() {
+fn receives_a_luminifer_movie_through_a_simulated_camera() {
     let mut r = SplitMix32::new(8);
     let body: Vec<u8> = (0..6000).map(|_| r.next() as u8).collect();
     let (mut updates, mut found, mut failed) = (0, 0, 0);
     let mut last_counts = None;
     let outcome = run(
-        Box::new(camera(CodecChoice::Lucifer, &body)),
+        Box::new(camera(CodecChoice::Luminifer, &body)),
         &mut Scanner::new(),
         Options {
             workers: 3,

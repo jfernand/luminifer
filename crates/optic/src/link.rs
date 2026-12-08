@@ -23,12 +23,12 @@ impl FrameSource for decimen::Sender {
     }
 }
 
-impl FrameSource for lucifer::Sender {
+impl FrameSource for luminifer::Sender {
     fn frame_len(&self) -> usize {
-        lucifer::Sender::frame_len(self)
+        luminifer::Sender::frame_len(self)
     }
     fn write_frame(&self, seq: u32, out: &mut [u8]) -> usize {
-        lucifer::Sender::write_frame(self, seq, out)
+        luminifer::Sender::write_frame(self, seq, out)
     }
 }
 
@@ -136,14 +136,14 @@ pub enum Codec {
     /// `0xD1 0xC3` (and Decimen's legacy markers), or anything unrecognised.
     Decimen,
     /// `0xD1 0x4C`.
-    Lucifer,
+    Luminifer,
 }
 
 /// Route a frame. Unrecognised bytes go to Decimen, whose receiver rejects
 /// them as `Foreign`, silently.
 pub fn codec_of(frame: &[u8]) -> Codec {
     if frame.len() >= 2 && frame[0] == 0xd1 && frame[1] == 0x4c {
-        Codec::Lucifer
+        Codec::Luminifer
     } else {
         Codec::Decimen
     }
@@ -155,8 +155,8 @@ pub enum AnyEvent {
     /// From the Decimen receiver.
     #[cfg(feature = "decimen")]
     Decimen(decimen::Event),
-    /// From the lucifer receiver.
-    Lucifer(lucifer::Event),
+    /// From the luminifer receiver.
+    Luminifer(luminifer::Event),
 }
 
 impl AnyEvent {
@@ -165,7 +165,7 @@ impl AnyEvent {
         match self {
             #[cfg(feature = "decimen")]
             Self::Decimen(decimen::Event::Completed(r)) => Some(File::from(&r.file)),
-            Self::Lucifer(lucifer::Event::Completed(r)) => Some(File::from(&r.file)),
+            Self::Luminifer(luminifer::Event::Completed(r)) => Some(File::from(&r.file)),
             _ => None,
         }
     }
@@ -176,12 +176,12 @@ impl AnyEvent {
         match self {
             #[cfg(feature = "decimen")]
             Self::Decimen(decimen::Event::Rejected(r)) => r.message(),
-            Self::Lucifer(lucifer::Event::Rejected(r)) => r.message(),
+            Self::Luminifer(luminifer::Event::Rejected(r)) => r.message(),
             #[cfg(feature = "decimen")]
             Self::Decimen(decimen::Event::Failed { error, .. }) => {
                 Some(format!("Transfer failed: {error}"))
             }
-            Self::Lucifer(lucifer::Event::Failed { error, .. }) => {
+            Self::Luminifer(luminifer::Event::Failed { error, .. }) => {
                 Some(format!("Transfer failed: {error}"))
             }
             _ => None,
@@ -201,10 +201,10 @@ impl AnyEvent {
             Self::Decimen(decimen::Event::Completed(r)) => {
                 Some(u64::from(r.progress.stream.total_len))
             }
-            Self::Lucifer(lucifer::Event::Accepted { progress: p, .. }) => {
+            Self::Luminifer(luminifer::Event::Accepted { progress: p, .. }) => {
                 Some(u64::from(p.stream.geometry.transfer_length))
             }
-            Self::Lucifer(lucifer::Event::Completed(r)) => {
+            Self::Luminifer(luminifer::Event::Completed(r)) => {
                 Some(u64::from(r.progress.stream.geometry.transfer_length))
             }
             _ => None,
@@ -219,7 +219,7 @@ impl AnyEvent {
             Self::Decimen(decimen::Event::Accepted { progress: p, .. }) => {
                 Some((p.useful_frames(), u64::from(p.k)))
             }
-            Self::Lucifer(lucifer::Event::Accepted { progress: p, .. }) => {
+            Self::Luminifer(luminifer::Event::Accepted { progress: p, .. }) => {
                 Some((p.useful_frames(), u64::from(p.symbols_needed)))
             }
             // The frame that completes a transfer counts too.
@@ -227,7 +227,7 @@ impl AnyEvent {
             Self::Decimen(decimen::Event::Completed(r)) => {
                 Some((r.progress.useful_frames(), u64::from(r.progress.k)))
             }
-            Self::Lucifer(lucifer::Event::Completed(r)) => Some((
+            Self::Luminifer(luminifer::Event::Completed(r)) => Some((
                 r.progress.useful_frames(),
                 u64::from(r.progress.symbols_needed),
             )),
@@ -260,8 +260,8 @@ impl File {
     }
 }
 
-impl From<&lucifer::File> for File {
-    fn from(f: &lucifer::File) -> Self {
+impl From<&luminifer::File> for File {
+    fn from(f: &luminifer::File) -> Self {
         Self {
             name: f.name.clone(),
             media_type: f.media_type.clone(),
@@ -285,7 +285,7 @@ impl From<&decimen::container::File> for File {
     }
 }
 
-/// What is known about one block (Decimen) or source symbol (lucifer).
+/// What is known about one block (Decimen) or source symbol (luminifer).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum BlockState {
     /// Not known yet.
@@ -296,12 +296,12 @@ pub enum BlockState {
     Recovered,
 }
 
-impl From<lucifer::codec::BlockState> for BlockState {
-    fn from(s: lucifer::codec::BlockState) -> Self {
+impl From<luminifer::codec::BlockState> for BlockState {
+    fn from(s: luminifer::codec::BlockState) -> Self {
         match s {
-            lucifer::codec::BlockState::Missing => Self::Missing,
-            lucifer::codec::BlockState::Received => Self::Received,
-            lucifer::codec::BlockState::Recovered => Self::Recovered,
+            luminifer::codec::BlockState::Missing => Self::Missing,
+            luminifer::codec::BlockState::Received => Self::Received,
+            luminifer::codec::BlockState::Recovered => Self::Recovered,
         }
     }
 }
@@ -318,14 +318,14 @@ impl From<decimen::codec::BlockState> for BlockState {
 }
 
 /// A map of the transfer in progress: one cell per source block (Decimen) or
-/// source symbol (lucifer).
+/// source symbol (luminifer).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BlockMap {
     /// The stream's codec.
     pub codec: Codec,
     /// One state per block or source symbol, in file order.
     pub states: Vec<BlockState>,
-    /// lucifer only: distinct repair symbols received, which stand in for
+    /// luminifer only: distinct repair symbols received, which stand in for
     /// whichever source symbols are still missing.
     pub repair: Option<u64>,
 }
@@ -342,12 +342,12 @@ impl BlockMap {
     }
 }
 
-/// Receiver side: a Decimen receiver and a lucifer receiver behind one door.
+/// Receiver side: a Decimen receiver and a luminifer receiver behind one door.
 #[derive(Debug, Default)]
 pub struct Scanner {
     #[cfg(feature = "decimen")]
     decimen: decimen::Receiver,
-    lucifer: lucifer::Receiver,
+    luminifer: luminifer::Receiver,
     /// The codec whose receiver last accepted a frame.
     last: Option<Codec>,
 }
@@ -360,17 +360,17 @@ impl Scanner {
 
     /// Feed one decoded QR payload.
     pub fn receive(&mut self, frame: &[u8]) -> AnyEvent {
-        // Without Decimen support, every frame goes to lucifer, which names
+        // Without Decimen support, every frame goes to luminifer, which names
         // Decimen frames and stays silent on everything else.
         let event = match codec_of(frame) {
             #[cfg(feature = "decimen")]
             Codec::Decimen => AnyEvent::Decimen(self.decimen.receive(frame)),
-            _ => AnyEvent::Lucifer(self.lucifer.receive(frame)),
+            _ => AnyEvent::Luminifer(self.luminifer.receive(frame)),
         };
         match &event {
             #[cfg(feature = "decimen")]
             AnyEvent::Decimen(decimen::Event::Accepted { .. }) => self.last = Some(Codec::Decimen),
-            AnyEvent::Lucifer(lucifer::Event::Accepted { .. }) => self.last = Some(Codec::Lucifer),
+            AnyEvent::Luminifer(luminifer::Event::Accepted { .. }) => self.last = Some(Codec::Luminifer),
             _ => {}
         }
         event
@@ -388,10 +388,10 @@ impl Scanner {
             }),
             #[cfg(not(feature = "decimen"))]
             Codec::Decimen => None,
-            Codec::Lucifer => Some(BlockMap {
-                codec: Codec::Lucifer,
-                states: self.lucifer.symbol_states()?.into_iter().map(Into::into).collect(),
-                repair: self.lucifer.repair_symbols(),
+            Codec::Luminifer => Some(BlockMap {
+                codec: Codec::Luminifer,
+                states: self.luminifer.symbol_states()?.into_iter().map(Into::into).collect(),
+                repair: self.luminifer.repair_symbols(),
             }),
         }
     }

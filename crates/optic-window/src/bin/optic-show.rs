@@ -8,7 +8,7 @@ use optic_window::{ShowConfig, show};
 
 const USAGE: &str = "\
 usage: optic-show [options] FILE
-    --codec decimen|lucifer     erasure code (default decimen)
+    --codec decimen|luminifer     erasure code (default decimen)
     --frame-bytes N             bytes per QR code (default 2953)
     --codes N                   QR codes per image (default 1)
     --px N                      pixels per module before window scaling (default 4)

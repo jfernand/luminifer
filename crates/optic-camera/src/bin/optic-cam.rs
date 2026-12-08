@@ -17,7 +17,7 @@ use optic_camera::{Options, Outcome, Update, overlay, run};
 use optic_window::{ViewEnd, ViewFrame, view};
 
 const USAGE: &str = "\
-usage: optic-cam [options]          receive a decimen or lucifer stream through the camera
+usage: optic-cam [options]          receive a decimen or luminifer stream through the camera
     --device PATH                   V4L2 device (default /dev/video0)
     --width N --height N            requested resolution (default 1280x720)
     --format mjpeg|yuyv             pixel format (default mjpeg; yuyv is raw but often slower)
@@ -96,7 +96,7 @@ impl Status {
                 self.progress = Some(p);
                 self.codec = match e {
                     optic::AnyEvent::Decimen(_) => "decimen",
-                    optic::AnyEvent::Lucifer(_) => "lucifer",
+                    optic::AnyEvent::Luminifer(_) => "luminifer",
                 };
             }
             if let Some(m) = e

@@ -1,4 +1,4 @@
-//! lucifer in the browser.
+//! luminifer in the browser.
 //!
 //! The page's JavaScript owns the DOM, the timer and the camera; this crate
 //! does the rest, through plain numbers, strings and byte arrays:
@@ -11,7 +11,7 @@
 //!   which it hands out only once its SHA-256 checks.
 //!
 //! The crate is built without `optic`'s `decimen` feature, so the page
-//! carries lucifer only, and nothing AGPL-licensed.
+//! carries luminifer only, and nothing AGPL-licensed.
 
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
@@ -22,7 +22,7 @@ use wasm_bindgen::prelude::*;
 /// A sender: a file in, the QR modules of frame after frame out.
 #[wasm_bindgen]
 pub struct WebSender {
-    tx: Transmitter<lucifer::Sender>,
+    tx: Transmitter<luminifer::Sender>,
     width: usize,
 }
 
@@ -39,12 +39,12 @@ impl WebSender {
         frame_bytes: usize,
         session_id: u16,
     ) -> Result<WebSender, String> {
-        let config = lucifer::SenderConfig {
+        let config = luminifer::SenderConfig {
             frame_bytes,
             session_id: session_id.max(1),
             ..Default::default()
         };
-        let sender = lucifer::Sender::from_file(name, media_type, bytes, config)
+        let sender = luminifer::Sender::from_file(name, media_type, bytes, config)
             .map_err(|e| e.to_string())?;
         let tx = Transmitter::new(sender, QrConfig::default(), Layout::default(), 1)
             .map_err(|e| e.to_string())?;
@@ -151,7 +151,7 @@ pub struct WebReceiver {
     useful: u32,
     needed: u32,
     stream_bytes: u32,
-    stream: Option<lucifer::frame::StreamId>,
+    stream: Option<luminifer::frame::StreamId>,
     streams: u32,
     found: u32,
     decoded: u32,
@@ -187,8 +187,8 @@ impl WebReceiver {
             // By id rather than `new_stream`: a stream that fits in one frame
             // completes at once, with no `Accepted` event.
             let id = match &event {
-                AnyEvent::Lucifer(lucifer::Event::Accepted { progress: p, .. }) => Some(p.stream),
-                AnyEvent::Lucifer(lucifer::Event::Completed(r)) => Some(r.progress.stream),
+                AnyEvent::Luminifer(luminifer::Event::Accepted { progress: p, .. }) => Some(p.stream),
+                AnyEvent::Luminifer(luminifer::Event::Completed(r)) => Some(r.progress.stream),
                 _ => None,
             };
             if id.is_some() && id != self.stream {
@@ -205,7 +205,7 @@ impl WebReceiver {
                 self.file = Some(file);
                 completed = true;
             }
-            if let AnyEvent::Lucifer(lucifer::Event::Accepted { new_stream: true, .. }) = event {
+            if let AnyEvent::Luminifer(luminifer::Event::Accepted { new_stream: true, .. }) = event {
                 // A new stream replaces a file received earlier.
                 self.file = None;
             }
@@ -260,7 +260,7 @@ impl WebReceiver {
     pub fn block_states(&self) -> Vec<u8> {
         self.scanner
             .block_map()
-            .filter(|m| m.codec == Codec::Lucifer)
+            .filter(|m| m.codec == Codec::Luminifer)
             .map(|m| {
                 m.states
                     .iter()
@@ -340,7 +340,7 @@ mod tests {
         assert!(rx.complete());
         assert_eq!(rx.useful(), tx.total_symbols());
         assert_eq!(rx.streams(), 1);
-        let packed = lucifer::container::pack("a.bin", "application/x-test", &body).unwrap();
+        let packed = luminifer::container::pack("a.bin", "application/x-test", &body).unwrap();
         assert_eq!(rx.stream_bytes() as usize, packed.len());
         assert_eq!(rx.file_bytes().unwrap(), body);
         assert_eq!(rx.file_name().unwrap(), "a.bin");

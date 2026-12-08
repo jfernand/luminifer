@@ -1,7 +1,7 @@
-//! LT carousel (decimen) vs RaptorQ (lucifer): frames a receiver must see, and
+//! LT carousel (decimen) vs RaptorQ (luminifer): frames a receiver must see, and
 //! wall-clock positions the sender must emit, under i.i.d. frame loss.
 //!
-//!     cargo run --release -p lucifer --example compare [bytes] [frame_bytes] [trials]
+//!     cargo run --release -p luminifer --example compare [bytes] [frame_bytes] [trials]
 
 use std::time::Instant;
 
@@ -45,8 +45,8 @@ fn lt(container: &[u8], frame_bytes: usize, session: u16, drop: f64, seed: u32) 
     }
 }
 
-fn rq(s: &lucifer::Sender, drop: f64, seed: u32) -> Run {
-    let mut rx = lucifer::Receiver::default();
+fn rq(s: &luminifer::Sender, drop: f64, seed: u32) -> Run {
+    let mut rx = luminifer::Receiver::default();
     let mut rnd = SplitMix32::new(seed);
     let (mut fed, mut seq) = (0, 0u32);
     loop {
@@ -54,13 +54,13 @@ fn rq(s: &lucifer::Sender, drop: f64, seed: u32) -> Run {
         if keep {
             fed += 1;
             match rx.receive(&s.frame(seq)) {
-                lucifer::Event::Completed(_) => {
+                luminifer::Event::Completed(_) => {
                     return Run {
                         fed,
                         emitted: u64::from(seq) + 1,
                     };
                 }
-                lucifer::Event::Failed { error, .. } => panic!("lucifer failed: {error:?}"),
+                luminifer::Event::Failed { error, .. } => panic!("luminifer failed: {error:?}"),
                 _ => {}
             }
         }
@@ -76,7 +76,7 @@ fn main() {
     let bytes = *args.first().unwrap_or(&1_048_576);
     let frame_bytes = *args.get(1).unwrap_or(&2953);
     let trials = *args.get(2).unwrap_or(&10) as u32;
-    // Each codec carries its own container: DCF2 for decimen, LCF1 for lucifer.
+    // Each codec carries its own container: DCF2 for decimen, LCF1 for luminifer.
     // The payload is noise, so neither deflates it and the two are within a few
     // bytes of each other.
     let body = noise(bytes);
@@ -88,12 +88,12 @@ fn main() {
     )
     .unwrap();
     let c = &packed.container;
-    let lc = lucifer::container::pack("f.bin", "application/octet-stream", &body).unwrap();
+    let lc = luminifer::container::pack("f.bin", "application/octet-stream", &body).unwrap();
 
     let t = Instant::now();
-    let rs = lucifer::Sender::new(
+    let rs = luminifer::Sender::new(
         &lc,
-        lucifer::SenderConfig {
+        luminifer::SenderConfig {
             frame_bytes,
             session_id: 9,
             ..Default::default()

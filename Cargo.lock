@@ -2039,7 +2039,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "lucifer"
+name = "luminifer"
 version = "0.1.0"
 dependencies = [
  "decimen",
@@ -2566,7 +2566,7 @@ version = "0.1.0"
 dependencies = [
  "decimen",
  "image",
- "lucifer",
+ "luminifer",
  "qrcode",
  "rqrr",
 ]
@@ -2580,7 +2580,7 @@ dependencies = [
  "fontdb",
  "fontdue",
  "image",
- "lucifer",
+ "luminifer",
  "optic",
  "optic-window",
  "v4l",
@@ -2592,7 +2592,7 @@ version = "0.1.0"
 dependencies = [
  "decimen",
  "image",
- "lucifer",
+ "luminifer",
  "optic",
  "png",
 ]
@@ -2601,7 +2601,7 @@ dependencies = [
 name = "optic-web"
 version = "0.1.0"
 dependencies = [
- "lucifer",
+ "luminifer",
  "optic",
  "wasm-bindgen",
 ]

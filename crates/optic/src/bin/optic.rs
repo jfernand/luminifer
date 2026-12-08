@@ -9,11 +9,11 @@ use optic::args::Args;
 const USAGE: &str = "\
 usage:
   optic send [options] FILE OUTDIR    write FILE as PNG frames into OUTDIR
-      --codec decimen|lucifer         erasure code (default decimen)
+      --codec decimen|luminifer         erasure code (default decimen)
       --frame-bytes N                 bytes per QR code, header included (default 2953)
       --codes N                       QR codes per image (default 1)
       --images N                      images to write (default: two Decimen cycles,
-                                      or 1.5 x Kt for lucifer)
+                                      or 1.5 x Kt for luminifer)
       --px N                          pixels per module (default 4)
       --best-mask                     evaluate all 8 masks (slower)
   optic recv [--out DIR] PNG...       decode PNG frames; write the file into DIR (default .)";

@@ -1,4 +1,4 @@
-use lucifer::{Event, Receiver, Rejection, Sender, SenderConfig, TransferError};
+use luminifer::{Event, Receiver, Rejection, Sender, SenderConfig, TransferError};
 
 /// Deterministic incompressible bytes (xorshift32).
 fn noise(n: usize, seed: u32) -> Vec<u8> {
@@ -29,7 +29,7 @@ fn sender(session_id: u16, body: &[u8], frame_bytes: usize) -> Sender {
 
 #[test]
 fn dot_style_transfer_over_loss() {
-    // DOT's conformance scenario, on the lucifer wire: 300 KB of noise,
+    // DOT's conformance scenario, on the luminifer wire: 300 KB of noise,
     // 2953-byte frames, deterministic ~15% loss.
     let source = noise(300_000, 0x5eed);
     let s = sender(0xbeef, &source, 2953);

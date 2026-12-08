@@ -1,4 +1,4 @@
-// Send: a file in, QR codes on screen, one frame of the lucifer stream each.
+// Send: a file in, QR codes on screen, one frame of the luminifer stream each.
 import init, { WebSender } from './pkg/optic_web.js';
 
 const $ = (id) => document.getElementById(id);

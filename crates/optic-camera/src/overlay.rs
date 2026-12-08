@@ -84,7 +84,7 @@ const RECEIVED: u32 = 0x0030_c060;
 const RECOVERED: u32 = 0x0040_90ff;
 
 /// The preview of [`draw`] with a block map to its right: one cell per source
-/// block (Decimen) or source symbol (lucifer), in file order, row by row.
+/// block (Decimen) or source symbol (luminifer), in file order, row by row.
 /// Green arrived directly, blue was recovered from repair frames, grey is
 /// still missing. Returns `(width, height, pixels)`.
 pub fn compose(
