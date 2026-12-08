@@ -7,7 +7,7 @@ The codecs stop at frame bytes. Four crates take them the rest of the way to lig
 #spec(
   ("Source", [#repo("crates/optic/"), 1,510 lines · #repo("crates/optic-movie/"), 494 lines · #repo("crates/optic-window/"), 595 lines · #repo("crates/optic-web/"), 401 lines, with their tests]),
   ("Depends on", [`qrcode` (encoding), `rqrr` (detection and decoding), `image` and `png` (files), `winit` and `softbuffer` (the window), the `ffmpeg` command (video)]),
-  ("Tools", [`optic send` / `optic recv` (PNG frames), `optic-show` (live window), `optic-movie encode` / `decode`, and the pages of `lucifer.casaroja.es`]),
+  ("Tools", [`optic send` / `optic recv` (PNG frames), `optic-show` (live window), `optic-movie encode` / `decode`, and the pages of `luminifer.casaroja.es`]),
   ("Tests", [10 for `optic`, 3 for `optic-movie`, 5 for `optic-web`, and the recorded runs below]),
 )
 

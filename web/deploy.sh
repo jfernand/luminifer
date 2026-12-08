@@ -34,4 +34,4 @@ aws s3 sync site "s3://$BUCKET" --delete \
 
 aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION" --paths '/*' \
   --query 'Invalidation.Id' --output text
-echo "deployed to https://lucifer.casaroja.es/"
+echo "deployed to https://luminifer.casaroja.es/"

@@ -8,7 +8,10 @@ import * as s3 from 'aws-cdk-lib/aws-s3';
 import * as wafv2 from 'aws-cdk-lib/aws-wafv2';
 import { Construct } from 'constructs';
 
-const DOMAIN = 'lucifer.casaroja.es';
+const DOMAIN = 'luminifer.casaroja.es';
+// The site's name before the crate was renamed. It still answers, with a
+// permanent redirect to DOMAIN, so links already published keep working.
+const OLD_DOMAIN = 'lucifer.casaroja.es';
 // The existing casaroja.es zone. It is not attached to the pricing plan: that
 // would cap it at the Free plan's 50 records and tie the other sites' DNS to
 // this distribution's plan.
@@ -18,7 +21,7 @@ const ZONE = { hostedZoneId: 'Z0754445AFRVQ5WHZNCR', zoneName: 'casaroja.es' };
 const RATE_LIMIT = 300;
 
 /**
- * The lucifer site: a private S3 bucket served only through CloudFront (OAC),
+ * The luminifer site: a private S3 bucket served only through CloudFront (OAC),
  * on CloudFront's flat-rate Free plan.
  *
  * The plan costs nothing and never bills overage. Past its allowance (1M
@@ -34,7 +37,8 @@ export class SiteStack extends Stack {
     const zone = route53.HostedZone.fromHostedZoneAttributes(this, 'Zone', ZONE);
 
     const bucket = new s3.Bucket(this, 'SiteBucket', {
-      bucketName: DOMAIN,
+      // Named for the old domain; renaming a bucket means replacing it.
+      bucketName: OLD_DOMAIN,
       blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
       encryption: s3.BucketEncryption.S3_MANAGED,
       objectOwnership: s3.ObjectOwnership.BUCKET_OWNER_ENFORCED,
@@ -44,6 +48,7 @@ export class SiteStack extends Stack {
 
     const certificate = new acm.Certificate(this, 'Certificate', {
       domainName: DOMAIN,
+      subjectAlternativeNames: [OLD_DOMAIN],
       validation: acm.CertificateValidation.fromDns(zone),
     });
 
@@ -78,9 +83,30 @@ export class SiteStack extends Stack {
       ],
     });
 
+    // Requests for the old name get a 301 to the same path on the new one.
+    const redirectOld = new cloudfront.Function(this, 'RedirectOldDomain', {
+      runtime: cloudfront.FunctionRuntime.JS_2_0,
+      comment: `${OLD_DOMAIN} -> ${DOMAIN}`,
+      code: cloudfront.FunctionCode.fromInline(`
+function handler(event) {
+  var request = event.request;
+  var host = request.headers.host ? request.headers.host.value : '';
+  if (host !== '${OLD_DOMAIN}') return request;
+  var query = Object.keys(request.querystring).map(function (k) {
+    var v = request.querystring[k];
+    return v.value === '' ? k : k + '=' + v.value;
+  }).join('&');
+  return {
+    statusCode: 301,
+    statusDescription: 'Moved Permanently',
+    headers: { location: { value: 'https://${DOMAIN}' + request.uri + (query ? '?' + query : '') } },
+  };
+}`),
+    });
+
     const distribution = new cloudfront.Distribution(this, 'Distribution', {
       comment: DOMAIN,
-      domainNames: [DOMAIN],
+      domainNames: [DOMAIN, OLD_DOMAIN],
       certificate,
       minimumProtocolVersion: cloudfront.SecurityPolicyProtocol.TLS_V1_2_2021,
       httpVersion: cloudfront.HttpVersion.HTTP2_AND_3,
@@ -94,6 +120,9 @@ export class SiteStack extends Stack {
         // Managed policies only: the Free plan doesn't allow custom ones.
         cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
         responseHeadersPolicy: cloudfront.ResponseHeadersPolicy.SECURITY_HEADERS,
+        functionAssociations: [
+          { function: redirectOld, eventType: cloudfront.FunctionEventType.VIEWER_REQUEST },
+        ],
       },
       // CloudFront may read objects but not list the bucket, so a missing file
       // comes back as 403. Both go to the 404 page.
@@ -121,8 +150,11 @@ export class SiteStack extends Stack {
     });
 
     const target = route53.RecordTarget.fromAlias(new targets.CloudFrontTarget(distribution));
-    new route53.ARecord(this, 'AliasA', { zone, recordName: DOMAIN, target });
-    new route53.AaaaRecord(this, 'AliasAAAA', { zone, recordName: DOMAIN, target });
+    // The old name's records keep their IDs, so this deploy leaves them in place.
+    new route53.ARecord(this, 'AliasA', { zone, recordName: OLD_DOMAIN, target });
+    new route53.AaaaRecord(this, 'AliasAAAA', { zone, recordName: OLD_DOMAIN, target });
+    new route53.ARecord(this, 'LuminiferA', { zone, recordName: DOMAIN, target });
+    new route53.AaaaRecord(this, 'LuminiferAAAA', { zone, recordName: DOMAIN, target });
 
     new CfnOutput(this, 'BucketName', { value: bucket.bucketName });
     new CfnOutput(this, 'DistributionId', { value: distribution.distributionId });

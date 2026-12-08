@@ -1,4 +1,4 @@
-# lucifer.casaroja.es
+# luminifer.casaroja.es
 
 A static site that sends and receives files with luminifer, in the browser.
 
@@ -6,11 +6,13 @@ A static site that sends and receives files with luminifer, in the browser.
   camera and downloads the file. Plain HTML, CSS and JavaScript modules, no bundler.
   `site/pkg/` is the WebAssembly build of [`optic-web`](../crates/optic-web), made by `deploy.sh`
   and not checked in.
-- `infra/`: the CDK stack `LuciferSite`. It creates a private S3 bucket behind CloudFront (OAC),
+- `infra/`: the CDK stack `LuciferSite`, named before the rename. It creates a private S3 bucket behind CloudFront (OAC),
   an ACM certificate, the Route 53 alias records, and a WAF web ACL with a per-IP rate limit
   (300 requests in 5 minutes). The distribution is on CloudFront's flat-rate Free plan: no
   charge and no overage; past 1M requests or 100 GB a month, delivery may be slowed instead.
   Resources are tagged `app=lucifer`, `project=phosphorous`.
+  The old name, `lucifer.casaroja.es`, still answers with a permanent redirect to the new one,
+  from a CloudFront Function; the bucket keeps the old name.
 - `deploy.sh`: builds the wasm, syncs `site/` to the bucket with explicit content types, and
   invalidates the distribution.
 

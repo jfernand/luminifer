@@ -18,7 +18,7 @@ The workspace is eight crates under `crates/`: two codecs, five adapters and a c
   [#link(<adapters>)[`optic-movie`]], [494], [The stream as APNG, MP4, MKV or WebM, and back; the `optic-movie` tool],
   [#link(<optic-camera>)[`optic-camera`]], [2,446], [Receiving through a V4L2 camera, with a meter, a log, a frame snitch, a block map and stats; the `optic-cam` tool],
   [#link(<test-cam>)[`test-cam`]], [989], [A camera viewer with every control the camera reports, a histogram and a focus score],
-  [#link(<optic-web>)[`optic-web`]], [401], [luminifer in the browser, as WebAssembly: the send and receive pages of `lucifer.casaroja.es`],
+  [#link(<optic-web>)[`optic-web`]], [401], [luminifer in the browser, as WebAssembly: the send and receive pages of `luminifer.casaroja.es`],
 )
 
 Line counts include tests and examples. `decimen` depends on `sha2`, `miniz_oxide` and `crc32fast`. `luminifer` depends on `decimen` and on the `raptorq` crate @berner2026raptorq. The adapters depend on both codecs and on the QR, image, window and video libraries named in @adapters.

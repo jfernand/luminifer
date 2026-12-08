@@ -17,7 +17,7 @@ Adapters, for either codec:
 | [`optic-window`](crates/optic-window) | `optic-show FILE` | live window (winit + softbuffer), paced by a timer; Space pause, F fullscreen, Esc quit |
 | [`optic-movie`](crates/optic-movie) | `optic-movie encode` / `decode` | APNG natively; MP4/MOV/MKV (H.264) and WebM (VP9) through `ffmpeg` |
 | [`optic-camera`](crates/optic-camera) | `optic-cam` | receive through a V4L2 camera (Linux), with a live preview outlining the codes it sees |
-| [`optic-web`](crates/optic-web) | [lucifer.casaroja.es](https://lucifer.casaroja.es/) | luminifer in the browser (WebAssembly): a send page and a camera receive page, in [`web/`](web) |
+| [`optic-web`](crates/optic-web) | [luminifer.casaroja.es](https://luminifer.casaroja.es/) | luminifer in the browser (WebAssembly): a send page and a camera receive page, in [`web/`](web) |
 
 ```sh
 cargo run --release -p optic-window --bin optic-show -- --codec luminifer --codes 4 FILE
